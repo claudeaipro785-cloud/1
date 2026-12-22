@@ -1,0 +1,8 @@
+# Untuk mengambil data, melatih model, dan menjalankan uji
+-r requirements.txt
+requests
+scikit-learn
+torch
+omfiles
+joblib
+pytest

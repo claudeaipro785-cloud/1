@@ -1,0 +1,6 @@
+# Cukup untuk menjalankan app.py
+numpy
+pandas
+streamlit==1.69.*
+leafmap==0.64.*
+folium

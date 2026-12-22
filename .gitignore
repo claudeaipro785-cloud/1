@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.venv/
+data/mentah/
+data/olahan/
+keluaran/*.npz
+keluaran/*.joblib
+.streamlit/secrets.toml

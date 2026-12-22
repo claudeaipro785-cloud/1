@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prediksi Kebakaran Kalimantan</title>
+<meta name="description" content="Peta peluang kebakaran hutan dan lahan harian di Kalimantan dari model TCN, 1D CNN, dan Random Forest, dibandingkan dengan hotspot satelit.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<header>
+  <a class="nama" href="#peta">Prediksi Kebakaran Kalimantan</a>
+  <nav aria-label="Bagian halaman"><a href="#peta">Peta</a><a href="#hasil">Hasil model</a><a href="#data">Data dan cara kerja</a><a href="https://github.com/claudeaipro785-cloud/1">Kode</a></nav>
+</header>
+
+<main>
+<section id="peta" aria-label="Peta prediksi">
+  <div id="kanvas"></div>
+
+  <div id="panel">
+    <h1 id="judul">Memuat hasil model</h1>
+    <p id="ringkas"></p>
+    <div class="grup" role="group" aria-label="Model"><span class="lbl">Model</span><div class="pil" id="model"></div></div>
+    <div class="grup" role="group" aria-label="Isi peta"><span class="lbl">Isi peta</span><div class="pil" id="lapis"><button data-v="peluang">Peluang api</button><button data-v="cocok">Tebakan dan kenyataan</button></div></div>
+    <div id="legenda"></div>
+    <label class="cek"><input type="checkbox" id="titik" checked> Tampilkan kotak yang benar ada hotspot</label>
+    <div class="unduh"><button id="csv">Unduh CSV</button><button id="geojson">Unduh GeoJSON untuk QGIS</button></div>
+  </div>
+
+  <aside id="rinci" hidden aria-label="Rincian kotak"></aside>
+
+  <div id="waktu">
+    <div class="kendali">
+      <button id="mundur" aria-label="Hari sebelumnya">&#8249;</button>
+      <button id="main">Putar</button>
+      <button id="maju" aria-label="Hari berikutnya">&#8250;</button>
+      <label>Tanggal <input type="date" id="tanggal"></label>
+      <label>Tahun <select id="tahun"></select></label>
+      <span id="ketgaris"></span>
+    </div>
+    <svg id="garis" role="slider" tabindex="0" aria-label="Garis waktu, geser untuk memilih tanggal"></svg>
+  </div>
+</section>
+
+<section id="hasil"><div class="w">
+  <h2 id="hjudul"></h2>
+  <p id="hteks" class="isi"></p>
+  <div class="scroll"><table id="tmetrik"></table></div>
+  <p class="kecil" id="hcatat"></p>
+  <div class="dua">
+    <div><h3>Dari semua hari dan kotak di data uji</h3><p class="kecil">Untuk model yang sedang dipilih di peta.</p><div id="matriks"></div></div>
+    <div><h3>Musim kebakaran tertangkap atau tidak</h3><p class="kecil">Jumlah kotak per bulan: yang ditandai model dan yang benar ada hotspot.</p><svg id="bulanan" role="img" aria-label="Grafik bulanan"></svg></div>
+  </div>
+</div></section>
+
+<section id="data"><div class="w">
+  <h2>Dari 30 hari terakhir ke peluang api besok</h2>
+  <ol class="alur" id="alur"></ol>
+  <div class="dua">
+    <div><h3>Data</h3><div class="scroll"><table id="tdata"></table></div></div>
+    <div><h3>Batasan yang perlu diingat</h3><ul id="batas"></ul></div>
+  </div>
+</div></section>
+</main>
+<footer><div class="w"><p>Cuaca: ERA5-Land dan ERA5, Copernicus Climate Change Service, lewat arsip terbuka Open-Meteo. Hotspot: VIIRS S-NPP 375 m, NASA FIRMS. Batas provinsi: kontributor OpenStreetMap (ODbL) lewat geoBoundaries.</p><p>Halaman riset, bukan peringatan resmi. Untuk kondisi terkini lihat SiPongi dan BMKG.</p></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="peta.js"></script>
+</body>
+</html>
