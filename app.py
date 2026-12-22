@@ -14,6 +14,7 @@ import streamlit as st
 DATA = Path(__file__).parent / "docs" / "data"
 BATAS = [0, 0.05, 0.10, 0.20, 0.40, 0.60]
 RAMP = ["#fdf3e4", "#fbd9ae", "#f5ad68", "#e57a33", "#bb4413", "#6f1d08"]
+GAMBUT = {"0%": "#f3ece3", "1-10%": "#d9c3a5", "10-30%": "#b08d64", "30-60%": "#7d5a3a", "60%+": "#4a2f1c"}
 COCOK = {"Tertebak": "#0f8a6d", "Terlewat": "#7b3fa0", "Alarm palsu": "#e8a317"}
 
 st.set_page_config("Prediksi Kebakaran Kalimantan", layout="wide")
@@ -30,7 +31,8 @@ def larik(nama, kotak):
 
 
 meta, metrik = muat("meta.json"), muat("metrik.json")
-kotak = pd.DataFrame(muat("kotak.json"))
+kotak = muat("kotak.json")
+kotak = pd.DataFrame({k: kotak[k] for k in ("lat", "lon", "provinsi")}).join(pd.DataFrame(kotak["lahan"]))
 tahun = meta["tahun"]
 awal = pd.Timestamp(next(iter(tahun.values()))["mulai"])
 t_akhir = list(tahun.values())[-1]
@@ -39,8 +41,8 @@ akhir = pd.Timestamp(t_akhir["mulai"]) + pd.Timedelta(days=t_akhir["hari"] - 1)
 with st.sidebar:
     st.title("Prediksi Kebakaran Kalimantan")
     model = st.radio("Model", list(meta["model"]))
-    tanggal = pd.Timestamp(st.date_input("Tanggal", pd.Timestamp("2023-10-01"), awal, akhir, format="DD/MM/YYYY"))
-    isi = st.radio("Isi peta", ["Peluang api", "Tebakan dan kenyataan"])
+    tanggal = pd.Timestamp(st.date_input("Tanggal", pd.Timestamp("2026-09-15"), awal, akhir, format="DD/MM/YYYY"))
+    isi = st.radio("Isi peta", ["Peluang api", "Tebakan dan kenyataan", "Lahan gambut"])
     dasar = st.selectbox("Peta dasar", ["OpenStreetMap", "Esri.WorldImagery", "CartoDB.Positron"])
 
 y = str(tanggal.year)
@@ -60,19 +62,20 @@ if ada:
     c.metric("Tertebak", int((d.cocok == "Tertebak").sum()))
     e.metric("Terlewat", int((d.cocok == "Terlewat").sum()))
 else:
-    st.info("Belum ada data hotspot pembanding untuk tanggal ini. Peluangnya dari versi cuaca saja." if tahun[y]["versi"] == "cuaca"
-            else "Satelit tidak merekam pada hari ini.")
+    st.info("Belum ada data hotspot pembanding untuk tanggal ini.")
 
 s = meta["sisi"] / 2
 fitur = []
 for r in d.itertuples():
     if isi == "Peluang api":
         warna = RAMP[int(np.searchsorted(BATAS, r.peluang, side="right")) - 1]
+    elif isi == "Lahan gambut":
+        warna = list(GAMBUT.values())[int(np.searchsorted([1, 10, 30, 60], r.gambut, side="right"))]
     elif r.cocok and (ada or r.ditandai):
         warna = COCOK[r.cocok]
     else:
         continue
-    fitur.append({"type": "Feature", "properties": {"warna": warna, "Peluang": f"{r.peluang:.0%}", "Provinsi": r.provinsi,
+    fitur.append({"type": "Feature", "properties": {"warna": warna, "Peluang": f"{r.peluang:.0%}", "Provinsi": r.provinsi, "Gambut": f"{r.gambut}%",
                                                     "Hotspot": str(r.hotspot) if ada else "belum ada data"},
                   "geometry": {"type": "Polygon", "coordinates": [[[r.lon - s, r.lat - s], [r.lon + s, r.lat - s], [r.lon + s, r.lat + s],
                                                                    [r.lon - s, r.lat + s], [r.lon - s, r.lat - s]]]}})
@@ -83,12 +86,19 @@ if fitur:
                      style_function=lambda f: {"fillColor": f["properties"]["warna"], "fillOpacity": 0.75, "weight": 0})
 if isi == "Peluang api":
     peta.add_legend("Peluang api", legend_dict=dict(zip(["0-5%", "5-10%", "10-20%", "20-40%", "40-60%", "60%+"], RAMP)))
+elif isi == "Lahan gambut":
+    peta.add_legend("Bagian gambut", legend_dict=GAMBUT)
 else:
     peta.add_legend("Tebakan", legend_dict=COCOK)
 peta.to_streamlit(height=620)
 
 st.subheader("Perbandingan model di data uji")
-semua = {**metrik["model"], **{f"{k}, cuaca saja": v for k, v in metrik["cuaca_saja"].items()}, **metrik["patokan"]}
-st.dataframe(pd.DataFrame({k: [v[m] for m in ("akurasi", "precision", "recall", "f1")] for k, v in semua.items()},
+masa = st.radio("Masa uji", ["Jul 2023 sampai 2025", "2026"], horizontal=True)
+nama_versi = {"semua": "cuaca, hotspot, lahan", "tanpa_lahan": "cuaca, hotspot", "cuaca": "cuaca saja"}
+baris = {f"{k} ({nama_versi[v]})": m.get("ulangan", [m]) for v, g in metrik["versi"].items() for k, m in g.items()}
+baris |= {k: [m] for k, m in metrik["patokan"].items()}
+ambil = lambda u, m: np.mean([(x if masa != "2026" else x["uji_2026"])[m] for x in u])
+st.dataframe(pd.DataFrame({k: [ambil(u, m) for m in ("akurasi", "precision", "recall", "f1")] for k, u in baris.items()},
                           index=["Akurasi", "Precision", "Recall", "F1"]).T.sort_values("F1", ascending=False).style.format("{:.3f}"))
-st.caption("Halaman riset, bukan peringatan resmi. Cuaca: ERA5-Land dan ERA5 (Copernicus). Hotspot: VIIRS S-NPP (NASA FIRMS).")
+st.caption("Halaman riset, bukan peringatan resmi. Cuaca: ERA5-Land dan ERA5 (Copernicus). Hotspot: VIIRS S-NPP (NASA FIRMS) dan SIPONGI KEMENHUT untuk 2026. "
+           "NDVI: NOAA CDR. Tutupan lahan: ESA WorldCover 2020. Gambut: Global Forest Watch.")

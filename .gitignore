@@ -4,5 +4,6 @@ __pycache__/
 data/mentah/
 data/olahan/
 keluaran/*.npz
+keluaran/hasil_*.json
 keluaran/*.joblib
 .streamlit/secrets.toml

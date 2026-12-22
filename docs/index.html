@@ -24,7 +24,7 @@
     <h1 id="judul">Memuat hasil model</h1>
     <p id="ringkas"></p>
     <div class="grup" role="group" aria-label="Model"><span class="lbl">Model</span><div class="pil" id="model"></div></div>
-    <div class="grup" role="group" aria-label="Isi peta"><span class="lbl">Isi peta</span><div class="pil" id="lapis"><button data-v="peluang">Peluang api</button><button data-v="cocok">Tebakan dan kenyataan</button></div></div>
+    <div class="grup" role="group" aria-label="Isi peta"><span class="lbl">Isi peta</span><div class="pil" id="lapis"><button data-v="peluang">Peluang api</button><button data-v="cocok">Tebakan dan kenyataan</button><button data-v="gambut">Lahan gambut</button><button data-v="ndvi">Kehijauan (NDVI)</button></div></div>
     <div id="legenda"></div>
     <label class="cek"><input type="checkbox" id="titik" checked> Tampilkan kotak yang benar ada hotspot</label>
     <div class="unduh"><button id="csv">Unduh CSV</button><button id="geojson">Unduh GeoJSON untuk QGIS</button></div>
@@ -47,6 +47,7 @@
 
 <section id="hasil"><div class="w">
   <h2 id="hjudul"></h2>
+  <div class="pil" id="masa" role="group" aria-label="Masa uji"><button data-v="uji">Uji Jul 2023 sampai 2025</button><button data-v="uji_2026">Uji 2026</button></div>
   <p id="hteks" class="isi"></p>
   <div class="scroll"><table id="tmetrik"></table></div>
   <p class="kecil" id="hcatat"></p>
@@ -65,7 +66,7 @@
   </div>
 </div></section>
 </main>
-<footer><div class="w"><p>Cuaca: ERA5-Land dan ERA5, Copernicus Climate Change Service, lewat arsip terbuka Open-Meteo. Hotspot: VIIRS S-NPP 375 m, NASA FIRMS. Batas provinsi: kontributor OpenStreetMap (ODbL) lewat geoBoundaries.</p><p>Halaman riset, bukan peringatan resmi. Untuk kondisi terkini lihat SiPongi dan BMKG.</p></div></footer>
+<footer><div class="w"><p>Cuaca: ERA5-Land dan ERA5, Copernicus Climate Change Service, lewat arsip terbuka Open-Meteo. Hotspot: VIIRS S-NPP 375 m, NASA FIRMS, dan SIPONGI KEMENHUT untuk 2026. NDVI: NOAA Climate Data Record. Tutupan lahan: ESA WorldCover 2020. Gambut: Global Forest Watch (Miettinen dkk. 2016, Gumbricht dkk. 2017). Batas provinsi: kontributor OpenStreetMap (ODbL) lewat geoBoundaries.</p><p>Halaman riset, bukan peringatan resmi. Untuk kondisi terkini lihat SiPongi dan BMKG.</p></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="peta.js"></script>

@@ -6,3 +6,5 @@ torch
 omfiles
 joblib
 pytest
+h5py
+rasterio

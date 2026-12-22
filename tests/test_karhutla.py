@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 import torch
 
-from karhutla import data_api, fitur
+from karhutla import data_api, data_ndvi, fitur
 from karhutla.konfigurasi import JENDELA, LAT, LON, SISI, WEB
 from karhutla.latih import ambang_terbaik, koreksi, nilai
 from karhutla.model import CNN1D, TCN
@@ -25,6 +25,7 @@ def test_pembagian_waktu_tidak_bocor():
     X = np.zeros((len(hari), 1, 4))
     B = fitur.bagian(hari, np.ones(len(hari), bool), X)
     assert hari[B["latih"].max() + 1] < hari[B["uji"].min() + 1]
+    assert not len(B["uji_2026"]) and hari[B["uji"].max() + 1] <= pd.Timestamp("2025-12-31")
     assert not set(B["latih"]) & set(B["uji"]) and not set(B["validasi"]) & set(B["latih"])
 
 
@@ -46,11 +47,37 @@ def test_tcn_kausal_dan_bentuk_keluaran():
     x = torch.randn(5, JENDELA, 4)
     for kelas in (TCN, CNN1D):
         assert kelas()(x).shape == (5,)
+        assert kelas(4, 8)(x, torch.randn(5, 8)).shape == (5,)
     m = TCN().eval()
     y = x.clone()
     y[:, 20:] = 0
     a, b = (m.blok(v.transpose(1, 2))[:, :, 19] for v in (x, y))
     assert torch.allclose(a, b)
+
+
+def test_waktu_sipongi_diubah_ke_utc(tmp_path, monkeypatch):
+    """Lintasan malam pukul 01.30 WIB masih tanggal kemarin menurut UTC, yang dipakai FIRMS dan ERA5."""
+    (tmp_path / "sipongi").mkdir()
+    (tmp_path / "sipongi" / "a.csv").write_text(
+        "provinsi,kabkota,kecamatan,desa,tanggal,waktu,satelit,kepercayaan,lat,lon\n"
+        "Kalimantan Barat,A,B,C,2026-09-10,01:30 WIB,NASA-SNPP,High,0.1,110\n"
+        "Kalimantan Barat,A,B,C,2026-09-10,13:30 WIB,NASA-SNPP,Medium,0.1,110\n"
+        "Kalimantan Barat,A,B,C,2026-09-10,13:30 WIB,NASA-SNPP,Low,0.1,110\n")
+    monkeypatch.setattr(data_api, "MENTAH", tmp_path)
+    assert data_api.baca_sipongi().tanggal.tolist() == ["2026-09-09", "2026-09-10"]
+
+
+def test_ndvi_tidak_memakai_hari_yang_belum_terbit(tmp_path, monkeypatch):
+    hari = pd.date_range("2020-01-01", periods=60)
+    kotak = pd.DataFrame({"iy": [0], "ix": [0]})
+    m = data_ndvi.NY * data_ndvi.NX
+    j = np.zeros((60, m), np.float32)
+    j[40:, 0] = 9 * 0.9                                # NDVI melonjak mulai hari ke-40
+    j[:40, 0] = 9 * 0.1
+    np.savez(tmp_path / "2020.npz", hari=hari.strftime("%Y%m%d").to_numpy(str), jumlah=j, banyak=np.full((60, m), 9, np.int16))
+    monkeypatch.setattr(data_ndvi, "FOLDER", tmp_path)
+    v, _ = data_ndvi.gabung(hari, kotak)
+    assert v[41, 0] == pytest.approx(0.1) and v[42, 0] > 0.1
 
 
 def test_metrik():
@@ -66,13 +93,16 @@ def test_angka_di_web_sama_dengan_petanya():
     """Hitung ulang metrik dari berkas peta. Selisih kecil wajar karena peluang dibulatkan ke 0,5%."""
     meta, metrik = (json.loads((WEB / f).read_text()) for f in ("meta.json", "metrik.json"))
     ambil = lambda n: np.frombuffer(base64.b64decode(json.loads((WEB / n).read_text())["b64"]), np.uint8).reshape(-1, meta["kotak"])
+    utama = metrik["versi"][metrik["pengaturan"]["utama"]]
     for nama, k in meta["model"].items():
-        tp = fp = fn = 0
-        for y, t in meta["tahun"].items():
-            r = np.array(list(t["terekam"])) == "1"
-            p, h = ambil(f"peluang_{k}_{y}.json")[r] / 200, ambil(f"hotspot_{y}.json")[r] > 0
-            if t["versi"] != "lengkap":
-                continue
-            c = p >= t["ambang"][nama] - 0.0025
-            tp, fp, fn = tp + (c & h).sum(), fp + (c & ~h).sum(), fn + (~c & h).sum()
-        assert 2 * tp / (2 * tp + fp + fn) == pytest.approx(metrik["model"][nama]["f1"], abs=0.01), nama
+        for masa in ("uji", "uji_2026"):
+            tp = fp = fn = 0
+            for y, t in meta["tahun"].items():
+                if t["uji"] != masa:
+                    continue
+                r = np.array(list(t["terekam"])) == "1"
+                p, h = ambil(f"peluang_{k}_{y}.json")[r] / 200, ambil(f"hotspot_{y}.json")[r] > 0
+                c = p >= t["ambang"][nama] - 0.0025
+                tp, fp, fn = tp + (c & h).sum(), fp + (c & ~h).sum(), fn + (~c & h).sum()
+            m = utama[nama] if masa == "uji" else utama[nama]["uji_2026"]
+            assert 2 * tp / (2 * tp + fp + fn) == pytest.approx(m["f1"], abs=0.01), (nama, masa)

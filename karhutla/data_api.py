@@ -1,10 +1,11 @@
-"""Ambil kejadian kebakaran (hotspot) harian dan hitung per kotak.
+"""Kejadian kebakaran (hotspot) harian, dihitung per kotak.
 
-Sumber bawaan: arsip VIIRS S-NPP 375 m dari NASA FIRMS, per negara per tahun, tanpa akun.
-SiPongi memakai satelit yang sama. Kalau tim sudah mengunduh CSV SiPongi, taruh di
-data/mentah/sipongi/*.csv lalu jalankan dengan --sipongi.
+2017 sampai 2025 : arsip VIIRS S-NPP 375 m dari NASA FIRMS (arsip akhir, satu satelit yang sama sepanjang tahun)
+2026             : S-NPP yang sama dari SiPongi, karena arsip tahunan FIRMS untuk 2026 belum terbit.
+                   Hari S-NPP padam diisi NOAA-20 dari SiPongi
 
-    python -m karhutla.data_api
+    python -m karhutla.data_api          # unduh FIRMS dan cetak ringkasannya
+    python -m karhutla.data_api banding  # bandingkan SiPongi dengan FIRMS di tahun yang sama-sama ada
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from .konfigurasi import BATAS, LAT, LON, MENTAH, SISI, TAHUN
+from .konfigurasi import BATAS, KELUARAN, LAT, LON, MENTAH, SISI, TAHUN
 
 URL = "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/{y}/viirs-snpp_{y}_Indonesia.csv"
 
@@ -41,16 +42,51 @@ def baca_firms():
     return d.rename(columns={"latitude": "lat", "longitude": "lon", "acq_date": "tanggal"}), semua
 
 
-def baca_sipongi():
-    """CSV SiPongi: kolom lintang, bujur, dan tanggal dikenali dari namanya."""
-    out = []
-    for p in sorted((MENTAH / "sipongi").glob("*.csv")):
-        d = pd.read_csv(p)
-        cari = lambda *n: next(c for c in d.columns if any(k in c.lower() for k in n))
-        out.append(pd.DataFrame({"lat": d[cari("lat", "lintang")], "lon": d[cari("lon", "bujur")],
-                                 "tanggal": pd.to_datetime(d[cari("tanggal", "date")], dayfirst=True).dt.strftime("%Y-%m-%d")}))
-    d = pd.concat(out)
-    return d, pd.to_datetime(d.tanggal).drop_duplicates()
+def baca_sipongi(satelit="NASA-SNPP", mulai="2018-01-01"):
+    """Hotspot SiPongi dari satu satelit. Tanggalnya diubah ke UTC supaya sama dengan FIRMS dan ERA5."""
+    d = pd.concat([pd.read_csv(p, dtype={"waktu": str}, usecols=["tanggal", "waktu", "satelit", "kepercayaan", "lat", "lon"])
+                   for p in sorted((MENTAH / "sipongi").glob("*.csv"))])
+    d = d[(d.tanggal >= mulai)]
+    jam = d.waktu.str.strip().str.extract(r"(\d+:\d+)\s*(\w+)?")
+    beda = jam[1].map({"WIB": 7, "WITA": 8, "WIT": 9}).fillna(7)
+    utc = pd.to_datetime(d.tanggal + " " + jam[0]) - pd.to_timedelta(beda, "h")
+    d = d.assign(tanggal=utc.dt.strftime("%Y-%m-%d"), satelit=d.satelit.str.strip(), kepercayaan=d.kepercayaan.str.strip().str.lower())
+    return d[d.kepercayaan.isin(["medium", "high"]) & (d.satelit == satelit)].drop_duplicates(["tanggal", "waktu", "lat", "lon"])
+
+
+def semua_hotspot(hari, ny, nx):
+    """Jumlah hotspot per hari per kotak, dan tanda hari yang direkam satelit."""
+    firms, ada = baca_firms()
+    batas = f"{max(TAHUN) + 1}-01-01"
+    n = hitung(firms, hari, ny, nx)
+    # Hari tanpa satu pun hotspot se-Indonesia berarti satelitnya padam, bukan berarti tidak ada api
+    terekam = np.isin(hari, pd.DatetimeIndex(ada))
+    baru = np.asarray(hari >= batas)
+    if baru.any() and list((MENTAH / "sipongi").glob("*.csv")):
+        a, b = (hitung(baca_sipongi(s, batas), hari, ny, nx) for s in ("NASA-SNPP", "NASA-NOAA20"))
+        # Di 2026 S-NPP beberapa kali padam dan berhenti sejak 2 November. Hari itu diisi NOAA-20, yang sensornya sama
+        padam = (a.sum((1, 2)) == 0) & (b.sum((1, 2)) >= 10)
+        n[baru] = np.where(padam[:, None, None], b, a)[baru]
+        terekam[baru] = True
+    return n, terekam
+
+
+def banding(tahun=range(2018, 2026)):
+    """Seberapa mirip SiPongi dan FIRMS: bagian kotak-hari ada api yang sama-sama tercatat."""
+    hari = pd.date_range(f"{min(tahun)}-01-01", f"{max(tahun)}-12-31")
+    kotak = daftar_kotak()
+    ny, nx = kotak.iy.max() + 2, kotak.ix.max() + 2
+    f = hitung(baca_firms()[0], hari, ny, nx)[:, kotak.iy, kotak.ix] > 0
+    baris = []
+    for s in ("NASA-SNPP", "SNPP", "NASA-MODIS"):
+        q = hitung(baca_sipongi(s), hari, ny, nx)[:, kotak.iy, kotak.ix] > 0
+        for y in tahun:
+            r = np.asarray(hari.year == y)
+            sama = (f[r] & q[r]).sum()
+            baris.append({"satelit_sipongi": s, "tahun": y, "hari_ada_data": int(q[r].any(1).sum()), "kotak_hari_sipongi": int(q[r].sum()),
+                          "kotak_hari_firms": int(f[r].sum()), "firms_juga_di_sipongi": round(float(sama / max(f[r].sum(), 1)), 3),
+                          "sipongi_juga_di_firms": round(float(sama / max(q[r].sum(), 1)), 3)})
+    return pd.DataFrame(baris)
 
 
 def _di_dalam(x, y, cincin):
@@ -102,5 +138,11 @@ def riwayat(n, terekam):
 
 
 if __name__ == "__main__":
-    if "--sipongi" not in sys.argv:
+    if sys.argv[1:] == ["banding"]:
+        t = banding()
+        KELUARAN.mkdir(exist_ok=True)
+        t.to_csv(KELUARAN / "banding_sipongi_firms.csv", index=False)
+        print(t.to_string(index=False))
+    else:
         unduh()
+        print(f"{len(baca_firms()[0]):,} hotspot vegetasi se-Indonesia")

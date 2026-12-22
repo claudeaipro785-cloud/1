@@ -16,6 +16,7 @@ LON = (108.50, 119.00)
 # Periode: 2018 sampai 2025 (8 tahun), dibagi menurut urutan waktu
 TAHUN = range(2017, 2026)                 # arsip hotspot; 2017 hanya untuk riwayat Desember
 AKHIR_LATIH = "2023-06-30"               # sekitar 70% hari pertama untuk latih
+AKHIR_UJI = "2025-12-31"                 # setelah ini uji kedua: 2026
 JENDELA = 30                             # model melihat 30 hari cuaca ke belakang
 JARAK = 1                                # menebak kejadian 1 hari ke depan
 
@@ -23,9 +24,13 @@ JARAK = 1                                # menebak kejadian 1 hari ke depan
 VARIABEL = ["suhu", "hujan", "rh", "tanah"]
 # Riwayat hotspot 30 hari: di kotak itu sendiri dan di 8 kotak sekelilingnya (log(1+jumlah))
 RIWAYAT = ["api", "api_sekitar"]
-# "lengkap" = cuaca + riwayat hotspot. "cuaca" = cuaca saja, sebagai pembanding dan untuk tahun
-# yang arsip hotspotnya belum terbuka.
-VERSI = {"lengkap": VARIABEL + RIWAYAT, "cuaca": VARIABEL}
+# Keadaan lahan tiap kotak: bagian yang berupa gambut dan tiap kelas tutupan lahan (tetap), lalu NDVI 16 hari
+# terakhir dan selisihnya dari biasanya di bulan yang sama (berubah tiap hari)
+LAHAN = ["gambut", "pohon", "semak_rumput", "pertanian", "terbangun", "lahan_basah"]
+HIJAU = ["ndvi", "ndvi_selisih"]
+# Susunan input yang dibandingkan: (deret harian, pakai keadaan lahan atau tidak)
+VERSI = {"semua": (VARIABEL + RIWAYAT, True), "tanpa_lahan": (VARIABEL + RIWAYAT, False), "cuaca": (VARIABEL, False)}
+UTAMA = "semua"                          # versi yang tampil di peta
 SATUAN = {"suhu": "°C", "hujan": "mm", "rh": "%", "tanah": "m³/m³"}
 
 BENIH = 42
