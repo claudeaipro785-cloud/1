@@ -10,8 +10,12 @@ Peta web yang menampilkan tebakan tiga model (TCN, 1D CNN, dan Random Forest): k
 
 - Ganti model, tanggal, dan tahun, atau putar satu musim kebakaran seperti video.
 - Lihat peluang api, mana yang tertebak dan terlewat, lahan gambut, atau NDVI.
+- Pilih satu provinsi, atau cari nama kabupaten dan kota, untuk melihat berapa kotak yang ditandai, tertebak, terlewat, dan alarm palsu di sana.
+- Bandingkan dua model berdampingan di tanggal yang sama.
 - Klik satu kotak untuk melihat keadaan lahannya, serta cuaca dan hotspot 30 hari sebelumnya.
-- Unduh hasil satu hari sebagai CSV atau GeoJSON, lalu buka di QGIS.
+- Salin link yang menyimpan tanggal, model, isi peta, wilayah, dan kotak yang dipilih.
+- Unduh peta sebagai gambar PNG untuk artikel dan PPT, atau datanya sebagai CSV dan GeoJSON untuk Excel dan QGIS.
+- Dipakai dengan keyboard: Enter memilih kotak, panah pindah kotak, tambah dan kurang memperbesar, Escape menutup.
 
 ## Hasil
 
@@ -37,6 +41,7 @@ Input "cuaca, hotspot, lahan" dan "cuaca, hotspot" adalah rata-rata tiga kali la
 - **Ketiga model hampir seri.** Di 2026 Random Forest sedikit di depan.
 - **Model mengalahkan patokan "sama seperti hari ini"** di kedua masa uji, tapi hanya kalau riwayat hotspot ikut jadi input.
 - **Gambut, tutupan lahan, dan NDVI hampir tidak menaikkan hasil.** Perubahan F1-nya paling besar sekitar 0,003. Kemungkinan karena riwayat hotspot sudah menunjukkan kotak mana yang sering terbakar.
+- **Angka peluangnya cukup bisa dipercaya.** Kotak yang diberi peluang 40 sampai 60% benar terbakar 51 sampai 58% dari waktu, tergantung model dan masa uji. Untuk peluang 60% ke atas, 74 sampai 84%.
 - **Jangan pakai akurasi untuk membandingkan.** Di masa uji pertama, menjawab "tidak ada api" terus pun akurasinya 95%.
 
 F1 2026 tidak bisa dibandingkan langsung dengan F1 2023 sampai 2025. Makin banyak kotak yang terbakar, makin mudah F1 menjadi tinggi. Bandingkan dengan patokan di kolom yang sama.
@@ -69,6 +74,7 @@ Validasi dipakai untuk menghentikan latihan, memilih ambang, dan memilih susunan
 | Tutupan lahan | [ESA WorldCover 2020](https://esa-worldcover.org), CC BY 4.0 |
 | Gambut | [Global Forest Watch](https://www.globalforestwatch.org), gabungan Miettinen dkk. 2016 dan Gumbricht dkk. 2017, CC BY 4.0 |
 | Batas provinsi | Kontributor OpenStreetMap (ODbL) lewat [geoBoundaries](https://www.geoboundaries.org) |
+| Batas kabupaten dan kota | BPS 2020 lewat [geoBoundaries](https://www.geoboundaries.org), CC BY 3.0 IGO. Hanya untuk pencarian dan ringkasan di web, tidak dipakai model |
 
 ### Kenapa SiPongi tidak dipakai untuk semua tahun
 
@@ -114,14 +120,26 @@ python -m karhutla.data_ndvi       # NDVI
 python -m karhutla.data_lahan      # gambut dan tutupan lahan
 python -m karhutla.fitur           # gabungkan semuanya
 python -m karhutla.latih           # latih dan uji, sekitar satu jam di CPU 2 inti
-python -m karhutla.ekspor          # tulis data untuk web
+python -m karhutla.ekspor          # tulis data untuk web, termasuk daftar kabupaten dan ringkasan
 pytest -q
 ```
 
 ## Isi repo
 
 ```
-docs/       web peta (HTML, CSS, JavaScript, Leaflet) dan datanya
+docs/       web peta, tanpa framework dan tanpa proses build
+  index.html      isi halaman
+  web/gaya.css    warna, ukuran, dan susunan laptop dan HP
+  web/js/         delapan berkas pendek, dibaca berurutan
+    1-data.js       mengambil berkas, tanggal, wilayah, dan warna
+    2-peta.js       peta Leaflet dan 701 kotaknya
+    3-panel.js      ringkasan, legenda, provinsi, dan pencarian kabupaten
+    4-waktu.js      tombol Putar dan garis waktu
+    5-rincian.js    rincian satu kotak dan kendali keyboard
+    6-unduh.js      link, CSV, GeoJSON, dan gambar PNG
+    7-halaman.js    hasil model, istilah, dan kutipan
+    8-mulai.js      memulai halaman dan menghubungkan tombol
+  web/data/       hasil model dan data peta dalam JSON
 app.py      versi Streamlit dan leafmap
 karhutla/   pengambilan data, fitur, model, latihan, ekspor
             semua pilihan penelitian ada di konfigurasi.py
@@ -137,6 +155,7 @@ Bobot Random Forest terlalu besar untuk disimpan di sini. `karhutla.latih` membu
 - Kegiatan pembukaan lahan belum ikut dihitung.
 - Tutupan lahan memakai peta 2020 dan dianggap tetap. Kebun sawit di peta itu masuk kelas pohon.
 - Peta gambutnya gabungan dua peta global. Luasnya di sini sekitar 8,7 juta ha, lebih besar dari 5,7 juta ha di atlas gambut Kalimantan (Wahyunto dkk., 2004). Cukup untuk masukan model, jangan dipakai untuk menghitung luas gambut.
+- Enam kota yang lebih kecil dari satu kotak (Balikpapan, Banjarmasin, Bontang, Pontianak, Singkawang, Tarakan) memakai kotak terdekat.
 - Satu kotak sekitar 28 km, jadi peta ini tidak bisa dibaca sampai tingkat desa.
 - Cuacanya data yang sudah terjadi, sampai 16 Desember 2026, bukan prakiraan.
 - Sejak 2 November 2026 dan pada beberapa hari sebelumnya, S-NPP tidak merekam. Hari itu diisi NOAA-20, yang sensornya sama.

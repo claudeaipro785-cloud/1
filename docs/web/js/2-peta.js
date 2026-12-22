@@ -21,7 +21,8 @@ function buatPeta(id) {
   for (const n of ["titik", "garis"]) peta.getPane(n).style.pointerEvents = "none";
   const garisSvg = L.svg({ pane: "garis" });
   const darat = L.geoJSON(provinsi, { pane: "dasar", interactive: false, renderer: L.svg({ pane: "dasar" }), style: { className: "darat", stroke: false } }).addTo(peta);
-  L.geoJSON(provinsi, { pane: "garis", interactive: false, renderer: garisSvg, style: { className: "tepi", fill: false, weight: 1.3 } }).addTo(peta);
+  for (const [className, weight] of [["alas", 3.4], ["tepi", 1.3]])                          // garis bertumpuk supaya terbaca di atas warna apa pun
+    L.geoJSON(provinsi, { pane: "garis", interactive: false, renderer: garisSvg, style: { className, fill: false, weight } }).addTo(peta);
 
   // Nama provinsi ditulis di luar daratan supaya tidak menutupi kotak
   const tombolNama = [];
@@ -101,6 +102,9 @@ function bingkaiUlang() {
   if (z === petaA.peta.getZoom() && c.equals(petaA.peta.getCenter(), .01)) return bingkai(), true;
 }
 
+// Di HP, tombolnya ada di bawah peta. Setelah ditekan, layar kembali ke peta supaya perubahannya terlihat
+function lihatPeta() { if (LAYAR_KECIL.matches && $("kanvas").getBoundingClientRect().bottom < 260) $("peta").scrollIntoView(); }
+
 /* ---------- latar jalan dan satelit ---------- */
 const LATAR = {
   osm: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", '© kontributor <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'],
@@ -142,4 +146,5 @@ async function aturBanding(model) {
   if (model) { garisKabupaten(petaB); tandaiKotak(petaB); }
   await gambar();                                            // isi dulu judul dan legendanya, baru ukur ruang petanya
   bingkai(); if (model) bingkai(petaB);
+  lihatPeta();
 }

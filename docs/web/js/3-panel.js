@@ -95,7 +95,7 @@ async function pilihWilayah(kunci, geser = true) {
   if (S.kotak !== null && !diWilayah(S.kotak)) tutupRinci();
   $("cari").value = S.wilayah?.bentuk ? S.wilayah.nama : "";
   for (const P of [petaA, S.banding && petaB]) if (P) { garisKabupaten(P); if (geser) bingkai(P); }
-  await gambar();
+  await gambar(); if (geser && kunci) lihatPeta();
 }
 
 /* ---------- mencari kabupaten atau kota ---------- */

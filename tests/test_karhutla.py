@@ -106,3 +106,24 @@ def test_angka_di_web_sama_dengan_petanya():
                 tp, fp, fn = tp + (c & h).sum(), fp + (c & ~h).sum(), fn + (~c & h).sum()
             m = utama[nama] if masa == "uji" else utama[nama]["uji_2026"]
             assert 2 * tp / (2 * tp + fp + fn) == pytest.approx(m["f1"], abs=0.01), (nama, masa)
+
+
+@pytest.mark.skipif(not (WEB / "ringkas.json").exists(), reason="data web belum dibuat")
+def test_ringkasan_dan_kabupaten_di_web():
+    baca = lambda n: json.loads((WEB / n).read_text())
+    urai = lambda b, n: np.frombuffer(base64.b64decode(b), np.uint8).reshape(-1, n)
+    meta, ringkas, kab = baca("meta.json"), baca("ringkas.json"), baca("kabupaten.json")
+    # Hari paling banyak hotspot dan jumlah per bulan harus sama dengan hitungan langsung dari berkas hotspot
+    api = {}
+    for y, t in meta["tahun"].items():
+        h = (urai(baca(f"hotspot_{y}.json")["b64"], meta["kotak"]) > 0).sum(1)
+        api |= {str(d.date()): int(n) for d, n, r in zip(pd.date_range(t["mulai"], periods=t["hari"]), h, t["terekam"]) if r == "1"}
+    assert max(api, key=api.get) == ringkas["teramai"]
+    for bulan, n, *_ in ringkas["bulanan"]["uji_2026"]:
+        assert n == sum(v for d, v in api.items() if d.startswith(bulan))
+    # Satu kotak tidak boleh dihitung di dua kabupaten
+    isi = [i for k in kab if not k["dekat"] for i in k["kotak"]]
+    assert len(isi) == len(set(isi)) and len(kab) == 56
+    # Cuaca yang dipecah per 50 kotak tetap utuh
+    q = baca("cuaca/2026_14.json")
+    assert urai(q["b64"]["suhu"], q["hari"]).shape[0] == meta["kotak"] % 50

@@ -14,8 +14,10 @@ async function mulai() {
   await Promise.all([peluang(S.model, tahunnya(S.t)), hotspot(tahunnya(S.t))]); kemajuan(90);
 
   if (!sudahSiap) { siapkan(); sudahSiap = true; }
+  if (S.wilayah?.bentuk) $("cari").value = S.wilayah.nama;
   bingkai(); garisKabupaten(petaA);
   await (S.banding ? aturBanding(S.banding) : gambar()); bingkai(); $("muat").hidden = true;
+  for (const id of ["sisi", "kunci", "waktu"]) $(id).inert = false;                         // tombol baru bisa dipakai setelah petanya siap
   try { if (!localStorage.getItem("salam") && S.kotak === null && !S.banding) $("salam").hidden = false; } catch {}
 
   // Bagian bawah menyusul setelah peta tampil

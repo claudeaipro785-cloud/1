@@ -33,7 +33,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<!-- integrity: browser menolak berkas ini kalau isinya pernah diubah orang -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==">
 <link rel="stylesheet" href="web/gaya.css">
 </head>
 
@@ -57,12 +58,12 @@
   </nav>
 </header>
 
-<p class="ingat"><b>Halaman riset, bukan peringatan resmi.</b> Cek <span class="pj">kondisi terkini di</span> <a href="https://sipongi.gakkum.kehutanan.go.id">SiPongi</a>, <a href="https://www.bmkg.go.id">BMKG</a></p>
+<aside class="ingat" aria-label="Pemberitahuan"><b>Halaman riset, bukan peringatan resmi.</b> Cek <span class="pj">kondisi terkini di</span> <a href="https://sipongi.gakkum.kehutanan.go.id">SiPongi</a>, <a href="https://www.bmkg.go.id">BMKG</a></aside>
 
 <main>
 <!-- ============ PETA ============ -->
 <section id="peta" aria-label="Peta prediksi">
-  <div id="sisi">
+  <div id="sisi" inert>
     <div class="blok" id="b-ringkas">
       <h1 id="judul">Memuat peta</h1>
       <p id="wilayah" class="kecil">Seluruh Kalimantan</p>
@@ -127,7 +128,7 @@
       <div class="kanvas" id="kanvasB" role="application" aria-label="Peta model pembanding"></div>
     </div>
 
-    <div id="kunci">
+    <div id="kunci" inert>
       <p id="kuncijudul"></p>
       <div id="legenda"></div>
       <div class="kunciatur">
@@ -144,13 +145,13 @@
     <div id="muat" role="status"><div><p id="muatteks">Memuat peta</p><div class="batang"><i id="muatbar"></i></div><button id="ulang" hidden>Coba lagi</button></div></div>
   </div>
 
-  <div id="waktu">
+  <div id="waktu" inert>
     <div class="kendali">
       <button id="mundur" aria-label="Hari sebelumnya">&#8249;</button>
       <button id="main">Putar</button>
       <button id="maju" aria-label="Hari berikutnya">&#8250;</button>
-      <label>Tanggal <input type="date" id="tanggal"></label>
-      <label>Tahun <select id="tahun"></select></label>
+      <label><span>Tanggal</span> <input type="date" id="tanggal"></label>
+      <label><span>Tahun</span> <select id="tahun"></select></label>
       <span id="ketgaris"></span>
     </div>
     <svg id="garis" role="slider" tabindex="0" aria-label="Garis waktu. Panah kiri dan kanan untuk pindah hari, Page Up dan Page Down untuk pindah bulan"></svg>
@@ -252,7 +253,7 @@
 <noscript><p class="ingat">Peta ini butuh JavaScript. Nyalakan JavaScript di browser kamu, lalu muat ulang.</p></noscript>
 
 <!-- Urutannya penting: berkas di bawah memakai yang di atasnya -->
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g=="></script>
 <script defer src="web/js/1-data.js"></script>
 <script defer src="web/js/2-peta.js"></script>
 <script defer src="web/js/3-panel.js"></script>

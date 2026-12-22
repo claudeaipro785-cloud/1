@@ -13,7 +13,7 @@ import streamlit as st
 
 DATA = Path(__file__).parent / "docs" / "web" / "data"
 BATAS = [0, 0.05, 0.10, 0.20, 0.40, 0.60]
-RAMP = ["#fdf3e4", "#fbd9ae", "#f5ad68", "#e57a33", "#bb4413", "#6f1d08"]
+RAMP = ["#fff6cf", "#fedf86", "#fbb04a", "#ee7420", "#c93a12", "#7d1207"]
 GAMBUT = {"0%": "#f3ece3", "1-10%": "#d9c3a5", "10-30%": "#b08d64", "30-60%": "#7d5a3a", "60%+": "#4a2f1c"}
 COCOK = {"Tertebak": "#0f8a6d", "Terlewat": "#7b3fa0", "Alarm palsu": "#e8a317"}
 
