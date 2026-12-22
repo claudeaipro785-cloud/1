@@ -40,6 +40,14 @@
   --bulat: 8px;
   --judul: "Red Hat Display", "Segoe UI", system-ui, sans-serif;
 }
+/* Browser lama belum mengenal light-dark(). Di sana halaman selalu tampil terang. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root { color-scheme: light; --emas: #9f8540; --emas-teks: #76602a; --tautan: #8e0b02; --aktif: #141110; --di-aktif: #fffef7; --bg: #ffffff; --isi: #f5f2e8; --ink: #141110; --sub: #5c5450; --garis: #ded8c8; --laut: #dde4e6; --darat: #f8f6ee; --batang: #4a4440; --modelB: #1e6fd0; }
+  .ingat { background: #f3ead0; color: #3f3312; }
+  .alas { stroke: #ffffff66; }
+  .tepi, .tali { stroke: #4c423d; }
+  .tepikab { stroke: #141110; }
+}
 html[data-tema="terang"] { color-scheme: light; }
 html[data-tema="gelap"] { color-scheme: dark; }
 @media (pointer: coarse) { :root { --tinggi: 44px; } }
