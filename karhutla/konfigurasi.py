@@ -5,7 +5,7 @@ AKAR = Path(__file__).resolve().parent.parent
 MENTAH = AKAR / "data" / "mentah"        # unduhan, tidak ikut ke GitHub
 OLAHAN = AKAR / "data" / "olahan"        # hasil olah, tidak ikut ke GitHub
 KELUARAN = AKAR / "keluaran"             # metrik dan prediksi
-WEB = AKAR / "docs" / "data"             # data yang dibaca web
+WEB = AKAR / "docs" / "web" / "data"             # data yang dibaca web
 BATAS = AKAR / "data" / "batas_kalimantan.geojson"
 
 # Wilayah: lima provinsi Kalimantan di Indonesia, kotak 0,25 derajat (sekitar 28 km)

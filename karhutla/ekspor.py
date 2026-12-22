@@ -1,4 +1,4 @@
-"""Tulis hasil model ke docs/data supaya bisa dibaca web, Streamlit, dan QGIS.
+"""Tulis hasil model ke docs/web/data supaya bisa dibaca web, Streamlit, dan QGIS.
 
     python -m karhutla.ekspor
 """

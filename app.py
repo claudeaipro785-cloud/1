@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-DATA = Path(__file__).parent / "docs" / "data"
+DATA = Path(__file__).parent / "docs" / "web" / "data"
 BATAS = [0, 0.05, 0.10, 0.20, 0.40, 0.60]
 RAMP = ["#fdf3e4", "#fbd9ae", "#f5ad68", "#e57a33", "#bb4413", "#6f1d08"]
 GAMBUT = {"0%": "#f3ece3", "1-10%": "#d9c3a5", "10-30%": "#b08d64", "30-60%": "#7d5a3a", "60%+": "#4a2f1c"}

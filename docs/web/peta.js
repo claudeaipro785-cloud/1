@@ -3,8 +3,6 @@
 const $ = i => document.getElementById(i), NS = "http://www.w3.org/2000/svg";
 const f = (v, d = 0) => Number(v).toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (v, d = 1) => f(v * 100, d) + "%";
-// Naikkan angkanya tiap data atau tampilan berubah, supaya berkas lama di cache tidak tercampur
-const VERSI = "?v=2";
 const HARI = 864e5, utc = s => Date.parse(s + "T00:00Z"), iso = t => new Date(t).toISOString().slice(0, 10);
 const tgl = (t, o = { day: "numeric", month: "long", year: "numeric" }) => new Date(t).toLocaleDateString("id-ID", { ...o, timeZone: "UTC" });
 const RAMP = ["#fdf3e4", "#fbd9ae", "#f5ad68", "#e57a33", "#bb4413", "#6f1d08"], BATAS = [0, .05, .1, .2, .4, .6];
@@ -18,7 +16,7 @@ const HIJAU = [["#a86b3c", 0, "< 0,3"], ["#d9c47a", .3, "0,3"], ["#a9c77b", .5, 
 const skala = (R, v) => { let k = 0; while (k < R.length - 1 && v >= R[k + 1][1]) k++; return R[k][0]; };
 const S = { model: "", t: 0, lapis: "peluang", titik: true, uji: "uji" };
 const simpanan = {};
-const ambilBerkas = n => simpanan[n] ||= fetch("data/" + n + VERSI).then(r => { if (!r.ok) throw new Error(n); return r.json(); });
+const ambilBerkas = n => simpanan[n] ||= fetch("web/data/" + n).then(r => { if (!r.ok) throw new Error(n); return r.json(); });
 const peluang = (m, y) => simpanan["p" + m + y] ||= ambilBerkas(`peluang_${meta.model[m]}_${y}.json`).then(j => urai(j.b64));
 const hotspot = y => simpanan["h" + y] ||= ambilBerkas(`hotspot_${y}.json`).then(j => urai(j.b64));
 const ndvi = y => simpanan["n" + y] ||= ambilBerkas(`ndvi_${y}.json`).then(j => ({ v: urai(j.b64), d: urai(j.selisih) }));
