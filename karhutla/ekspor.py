@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import torch
 
+from . import data_web
 from .fitur import muat
 from .konfigurasi import AKHIR_LATIH, AKHIR_UJI, BATAS, JARAK, JENDELA, KELUARAN, LAHAN, SATUAN, UTAMA, VARIABEL, VERSI, WEB
 from .latih import berkas, koreksi, tebak_jaringan, tebak_rf
@@ -73,9 +74,9 @@ def main():
         a = max(0, np.flatnonzero(hari == t[q][0])[0] - JENDELA - JARAK + 1) if (hari == t[q][0]).any() else 0
         b = np.flatnonzero(hari <= t[q][-1])[-1] + 1
         C = X[a:b]
-        tulis(f"cuaca_{y}.json", {"mulai": str(hari[a].date()), "hari": len(C), "b64": {
-            v: b64(np.round((np.clip(C[:, :, j], *RENTANG[v]) - RENTANG[v][0]) / (RENTANG[v][1] - RENTANG[v][0]) * 255))
-            for j, v in enumerate(VARIABEL)}})
+        data_web.tulis_cuaca(y, str(hari[a].date()), {
+            v: np.round((np.clip(C[:, :, j], *RENTANG[v]) - RENTANG[v][0]) / (RENTANG[v][1] - RENTANG[v][0]) * 255)
+            for j, v in enumerate(VARIABEL)})
 
         k = i[q][::LANGKAH_NDVI]
         tulis(f"ndvi_{y}.json", {"b64": b64(np.round(np.clip(L[k, :, len(LAHAN)], 0, 1) * 250)),
@@ -87,6 +88,7 @@ def main():
     tulis("kotak.json", {"lat": kotak.lat.tolist(), "lon": kotak.lon.tolist(), "provinsi": kotak.provinsi.tolist(),
                          "lahan": {k: (kotak[k] * 100).round().astype(int).tolist() for k in LAHAN}})
     tulis("provinsi.json", json.loads(BATAS.read_text()))
+    data_web.main()
     print({p.name: p.stat().st_size // 1000 for p in sorted(WEB.glob("*.json"))})
 
 

@@ -2,35 +2,147 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prediksi Kebakaran Kalimantan</title>
-<meta name="description" content="Peta peluang kebakaran hutan dan lahan harian di Kalimantan dari model TCN, 1D CNN, dan Random Forest, dibandingkan dengan hotspot satelit.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Peta tebakan tiga model AI: kotak mana di Kalimantan yang besok kemungkinan ada titik api. Tiap tebakan bisa dicocokkan dengan hotspot satelit.">
+<meta name="theme-color" content="#141110">
+<meta name="color-scheme" content="light dark">
+
+<!-- Ikon tab dan gambar pratinjau saat link dibagikan -->
+<link rel="icon" href="web/gambar/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="web/gambar/ikon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Prediksi Kebakaran Kalimantan">
+<meta property="og:description" content="Kotak mana di Kalimantan yang besok kemungkinan ada titik api? Lihat tebakan tiga model AI dan cocokkan dengan hotspot satelit. Halaman riset, bukan peringatan resmi.">
+<meta property="og:image" content="https://raw.githubusercontent.com/claudeaipro785-cloud/1/main/docs/web/gambar/pratinjau.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Peta peluang api di Kalimantan pada 29 Agustus 2026">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Tema dipasang sebelum halaman digambar supaya tidak berkedip -->
+<script>try { const t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.tema = t; } catch {}</script>
+
+<!-- Berkas yang pasti dipakai diambil lebih dulu -->
+<link rel="preload" as="fetch" href="web/data/meta.json" crossorigin>
+<link rel="preload" as="fetch" href="web/data/kotak.json" crossorigin>
+<link rel="preload" as="fetch" href="web/data/ringkas.json" crossorigin>
+<link rel="preload" as="fetch" href="web/data/provinsi.json" crossorigin>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="web/gaya.css">
 </head>
+
 <body>
+<a class="lompat" href="#kanvas">Langsung ke peta</a>
+
 <header>
-  <a class="nama" href="#peta">Prediksi Kebakaran Kalimantan</a>
-  <nav aria-label="Bagian halaman"><a href="#peta">Peta</a><a href="#hasil">Hasil model</a><a href="#data">Data dan cara kerja</a><a href="https://github.com/claudeaipro785-cloud/1">Kode</a></nav>
+  <a class="nama" href="#peta">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M3 12c3-9 6-9 8.500 0s5.500 9 8.500 0 5.500-7 9-2" fill="none" stroke="#d9bd72" stroke-width="2.400" stroke-linecap="round"/><path d="M3 22h6v6H3z" fill="#fedf86"/><path d="M10 22h6v6h-6z" fill="#fbb04a"/><path d="M17 22h6v6h-6z" fill="#ee7420"/><path d="M24 22h5v6h-5z" fill="#c93a12"/></svg>
+    <span>Prediksi Kebakaran Kalimantan</span>
+  </a>
+  <button id="menu" class="hp" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Bagian halaman">
+    <a href="#peta">Peta</a>
+    <a href="#hasil">Hasil model</a>
+    <a href="#data">Cara kerja</a>
+    <a href="#istilah">Istilah</a>
+    <a href="#tentang">Tentang</a>
+    <button id="bukapanduan">Panduan</button>
+    <button id="tema">Mode gelap</button>
+  </nav>
 </header>
 
-<main>
-<section id="peta" aria-label="Peta prediksi">
-  <div id="kanvas"></div>
+<p class="ingat"><b>Halaman riset, bukan peringatan resmi.</b> Cek <span class="pj">kondisi terkini di</span> <a href="https://sipongi.gakkum.kehutanan.go.id">SiPongi</a>, <a href="https://www.bmkg.go.id">BMKG</a></p>
 
-  <div id="panel">
-    <h1 id="judul">Memuat hasil model</h1>
-    <p id="ringkas"></p>
-    <div class="grup" role="group" aria-label="Model"><span class="lbl">Model</span><div class="pil" id="model"></div></div>
-    <div class="grup" role="group" aria-label="Isi peta"><span class="lbl">Isi peta</span><div class="pil" id="lapis"><button data-v="peluang">Peluang api</button><button data-v="cocok">Tebakan dan kenyataan</button><button data-v="gambut">Lahan gambut</button><button data-v="ndvi">Kehijauan (NDVI)</button></div></div>
-    <div id="legenda"></div>
-    <label class="cek"><input type="checkbox" id="titik" checked> Tampilkan kotak yang benar ada hotspot</label>
-    <div class="unduh"><button id="csv">Unduh CSV</button><button id="geojson">Unduh GeoJSON untuk QGIS</button></div>
+<main>
+<!-- ============ PETA ============ -->
+<section id="peta" aria-label="Peta prediksi">
+  <div id="sisi">
+    <div class="blok" id="b-ringkas">
+      <h1 id="judul">Memuat peta</h1>
+      <p id="wilayah" class="kecil">Seluruh Kalimantan</p>
+      <dl id="angka"></dl>
+      <p id="ringkas"></p>
+      <p id="setahun" class="kecil"></p>
+    </div>
+
+    <div class="blok" id="b-wilayah">
+      <div class="duakolom">
+        <div>
+          <label for="cari">Kabupaten atau kota</label>
+          <div class="cari">
+            <input id="cari" type="text" placeholder="Cari, misal Sintang" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="daftar" aria-autocomplete="list">
+            <ul id="daftar" role="listbox" aria-label="Hasil pencarian" hidden></ul>
+          </div>
+        </div>
+        <div>
+          <label for="prov">Provinsi</label>
+          <select id="prov"><option value="">Semua</option></select>
+        </div>
+      </div>
+      <div id="kembali" hidden><button id="keprov" class="tautan"></button><button id="semua" class="tautan">Seluruh Kalimantan</button></div>
+    </div>
+
+    <div class="blok" id="b-model">
+      <span class="label" id="l-model">Model</span>
+      <div class="pil" id="model" role="group" aria-labelledby="l-model"></div>
+    </div>
+
+    <div class="blok" id="b-isi">
+      <span class="label" id="l-isi">Isi peta</span>
+      <div class="pil empat" id="lapis" role="group" aria-labelledby="l-isi">
+        <button data-v="peluang">Peluang api</button>
+        <button data-v="cocok">Benar atau meleset</button>
+        <button data-v="gambut">Lahan gambut</button>
+        <button data-v="ndvi">Kehijauan (NDVI)</button>
+      </div>
+    </div>
+
+    <div class="blok aksi" id="b-aksi">
+      <button id="bandingkan" aria-pressed="false">Bandingkan model</button>
+      <button id="salin">Salin link</button>
+      <details id="unduh">
+        <summary>Unduh</summary>
+        <div>
+          <button data-j="png">Gambar PNG <small>untuk artikel dan PPT</small></button>
+          <button data-j="csv">Tabel CSV <small>untuk Excel</small></button>
+          <button data-j="geojson">GeoJSON <small>untuk QGIS</small></button>
+        </div>
+      </details>
+    </div>
   </div>
 
-  <aside id="rinci" hidden aria-label="Rincian kotak"></aside>
+  <div id="area">
+    <div class="bingkai" id="bingkaiA">
+      <div class="kepala" id="kepalaA" hidden></div>
+      <div class="kanvas" id="kanvas" tabindex="0" role="application" aria-label="Peta. Tekan Enter untuk memilih kotak, tombol panah untuk pindah kotak, tambah dan kurang untuk memperbesar, Escape untuk menutup rincian."></div>
+    </div>
+    <div class="bingkai" id="bingkaiB" hidden>
+      <div class="kepala" id="kepalaB"></div>
+      <div class="kanvas" id="kanvasB" role="application" aria-label="Peta model pembanding"></div>
+    </div>
+
+    <div id="kunci">
+      <p id="kuncijudul"></p>
+      <div id="legenda"></div>
+      <div class="kunciatur">
+        <label class="cek" id="l-titik"><input type="checkbox" id="titik" checked> Titik hotspot</label>
+        <label class="cek" id="l-beda" hidden><input type="checkbox" id="beda" checked> Tandai yang berbeda</label>
+        <label class="latar">Latar <select id="latar"><option value="polos">Polos</option><option value="osm">Jalan</option><option value="satelit">Satelit</option></select></label>
+      </div>
+    </div>
+
+    <div id="salam" hidden><p><b>Baru di sini?</b> <span>Klik satu kotak untuk melihat tebakan dan alasannya.</span></p><button id="salamya">Lihat panduan</button><button id="salamtidak" class="tautan">Tutup</button></div>
+
+    <aside id="rinci" hidden aria-label="Rincian kotak"></aside>
+
+    <div id="muat" role="status"><div><p id="muatteks">Memuat peta</p><div class="batang"><i id="muatbar"></i></div><button id="ulang" hidden>Coba lagi</button></div></div>
+  </div>
 
   <div id="waktu">
     <div class="kendali">
@@ -41,34 +153,113 @@
       <label>Tahun <select id="tahun"></select></label>
       <span id="ketgaris"></span>
     </div>
-    <svg id="garis" role="slider" tabindex="0" aria-label="Garis waktu, geser untuk memilih tanggal"></svg>
+    <svg id="garis" role="slider" tabindex="0" aria-label="Garis waktu. Panah kiri dan kanan untuk pindah hari, Page Up dan Page Down untuk pindah bulan"></svg>
   </div>
 </section>
 
+<!-- ============ HASIL MODEL ============ -->
 <section id="hasil"><div class="w">
-  <h2 id="hjudul"></h2>
-  <div class="pil" id="masa" role="group" aria-label="Masa uji"><button data-v="uji">Uji Jul 2023 sampai 2025</button><button data-v="uji_2026">Uji 2026</button></div>
+  <h2 id="hjudul">Hasil model</h2>
+  <div class="pil" id="masa" role="group" aria-label="Masa uji">
+    <button data-v="uji">Juli 2023 sampai 2025</button>
+    <button data-v="uji_2026">Tahun 2026</button>
+  </div>
   <p id="hteks" class="isi"></p>
-  <div class="scroll"><table id="tmetrik"></table></div>
-  <p class="kecil" id="hcatat"></p>
+  <div class="geser" tabindex="0" role="region" aria-label="Tabel hasil model"><table id="tmetrik"></table></div>
+  <p class="kecil batas" id="hcatat"></p>
   <div class="dua">
-    <div><h3>Dari semua hari dan kotak di data uji</h3><p class="kecil">Untuk model yang sedang dipilih di peta.</p><div id="matriks"></div></div>
-    <div><h3>Musim kebakaran tertangkap atau tidak</h3><p class="kecil">Jumlah kotak per bulan: yang ditandai model dan yang benar ada hotspot.</p><svg id="bulanan" role="img" aria-label="Grafik bulanan"></svg></div>
+    <div>
+      <h3>Tebakan yang benar dan yang meleset</h3>
+      <p class="kecil">Semua hari dan kotak di masa uji, untuk model yang dipilih di peta.</p>
+      <div id="matriks"></div>
+    </div>
+    <div>
+      <h3>Apakah musim kebakaran tertangkap?</h3>
+      <p class="kecil">Jumlah kotak per bulan yang ditandai model dan yang benar ada hotspot.</p>
+      <svg id="bulanan" role="img" aria-label="Grafik bulanan"></svg>
+    </div>
   </div>
 </div></section>
 
-<section id="data"><div class="w">
+<!-- ============ CARA KERJA ============ -->
+<section id="data" class="warna"><div class="w">
   <h2>Dari 30 hari terakhir ke peluang api besok</h2>
   <ol class="alur" id="alur"></ol>
   <div class="dua">
-    <div><h3>Data</h3><div class="scroll"><table id="tdata"></table></div></div>
+    <div><h3>Data yang dipakai</h3><div class="geser" tabindex="0" role="region" aria-label="Tabel pembagian data"><table id="tdata"></table></div></div>
     <div><h3>Batasan yang perlu diingat</h3><ul id="batas"></ul></div>
   </div>
 </div></section>
-</main>
-<footer><div class="w"><p>Cuaca: ERA5-Land dan ERA5, Copernicus Climate Change Service, lewat arsip terbuka Open-Meteo. Hotspot: VIIRS S-NPP 375 m, NASA FIRMS, dan SIPONGI KEMENHUT untuk 2026. NDVI: NOAA Climate Data Record. Tutupan lahan: ESA WorldCover 2020. Gambut: Global Forest Watch (Miettinen dkk. 2016, Gumbricht dkk. 2017). Batas provinsi: kontributor OpenStreetMap (ODbL) lewat geoBoundaries.</p><p>Halaman riset, bukan peringatan resmi. Untuk kondisi terkini lihat SiPongi dan BMKG.</p></div></footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="web/peta.js"></script>
+<!-- ============ ISTILAH ============ -->
+<section id="istilah"><div class="w">
+  <h2>Arti istilahnya</h2>
+  <dl class="kamus" id="kamus"></dl>
+</div></section>
+
+<!-- ============ TENTANG ============ -->
+<section id="tentang" class="warna"><div class="w">
+  <h2>Tentang halaman ini</h2>
+  <div class="dua atas">
+    <div>
+      <h3>Tujuan riset</h3>
+      <p>Riset ini menguji apakah model AI bisa menebak kotak mana di Kalimantan yang besok ada titik api, dengan data yang terbuka untuk umum. SiPongi memantau hotspot yang sudah terjadi. Halaman ini menampilkan tebakan yang dibuat hanya dari data sebelum hari itu, lalu mencocokkannya dengan yang benar terjadi.</p>
+      <h3>Yang bisa dikembangkan berikutnya</h3>
+      <ul>
+        <li>Memakai prakiraan cuaca, supaya bisa menebak beberapa hari ke depan.</li>
+        <li>Memperbarui data otomatis setiap hari.</li>
+        <li>Memakai peta gambut resmi Indonesia.</li>
+        <li>Memasukkan jarak ke jalan, permukiman, dan kebun, karena ulah manusia berperan besar.</li>
+        <li>Memakai kotak yang lebih kecil dari 28 km.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Cara mengutip</h3>
+      <blockquote id="kutipan"></blockquote>
+      <button id="salinkutipan" class="tombol">Salin kutipan</button>
+      <p class="kecil jarak">Kalau memakai hotspot tahun 2026 dari halaman ini, cantumkan juga sumbernya: SIPONGI KEMENHUT.</p>
+      <h3>Kode dan data</h3>
+      <p>Semua kode, data peta, dan cara mengulang latihannya ada di <a href="https://github.com/claudeaipro785-cloud/1">repo GitHub</a>.</p>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer>
+  <svg id="gelombang" aria-hidden="true" preserveAspectRatio="none"></svg>
+  <div class="w">
+    <p><b>Halaman riset, bukan peringatan resmi.</b> Untuk kondisi terkini lihat <a href="https://sipongi.gakkum.kehutanan.go.id">SiPongi</a> dan <a href="https://www.bmkg.go.id">BMKG</a>.</p>
+    <p>Cuaca: ERA5-Land dan ERA5, Copernicus Climate Change Service, lewat arsip terbuka Open-Meteo. Hotspot: VIIRS S-NPP 375 m, NASA FIRMS, dan SIPONGI KEMENHUT untuk 2026. NDVI: NOAA Climate Data Record. Tutupan lahan: ESA WorldCover 2020. Gambut: Global Forest Watch (Miettinen dkk. 2016, Gumbricht dkk. 2017). Batas provinsi: kontributor OpenStreetMap (ODbL) lewat geoBoundaries. Batas kabupaten: BPS 2020 lewat geoBoundaries (CC BY 3.0 IGO).</p>
+    <p>Garis emas di atas adalah jumlah kotak yang ada hotspot per hari sepanjang 2026.</p>
+  </div>
+</footer>
+
+<!-- ============ PANDUAN ============ -->
+<dialog id="panduan" aria-labelledby="panduanjudul">
+  <h2 id="panduanjudul">Cara membaca peta ini</h2>
+  <ol>
+    <li><b>Lihat warnanya.</b> Makin merah tua, makin besar peluang ada titik api di kotak itu pada tanggal yang dipilih.</li>
+    <li><b>Cocokkan dengan kenyataan.</b> Titik hitam berarti satelit benar mencatat hotspot di kotak itu. Pilih "Benar atau meleset" untuk melihat tebakan mana yang tepat.</li>
+    <li><b>Geser waktunya.</b> Tekan Putar, atau geser garis waktu di bawah peta. Bagian yang tinggi adalah musim kebakaran.</li>
+    <li><b>Perbesar satu daerah.</b> Cari nama kabupaten, atau pilih provinsi. Klik satu kotak untuk melihat cuaca 30 hari sebelumnya.</li>
+  </ol>
+  <p class="kecil">Peta ini hasil riset dengan data yang sudah terjadi. Jangan dipakai untuk mengambil keputusan darurat.</p>
+  <button id="tutuppanduan" class="tombol utama">Mulai lihat peta</button>
+</dialog>
+
+<div id="kabar" role="status" aria-live="polite"></div>
+<div id="suara" class="sr" aria-live="polite"></div>
+<noscript><p class="ingat">Peta ini butuh JavaScript. Nyalakan JavaScript di browser kamu, lalu muat ulang.</p></noscript>
+
+<!-- Urutannya penting: berkas di bawah memakai yang di atasnya -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script defer src="web/js/1-data.js"></script>
+<script defer src="web/js/2-peta.js"></script>
+<script defer src="web/js/3-panel.js"></script>
+<script defer src="web/js/4-waktu.js"></script>
+<script defer src="web/js/5-rincian.js"></script>
+<script defer src="web/js/6-unduh.js"></script>
+<script defer src="web/js/7-halaman.js"></script>
+<script defer src="web/js/8-mulai.js"></script>
 </body>
 </html>
