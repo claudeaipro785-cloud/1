@@ -14,7 +14,7 @@ function gambarPulau() {
   const g = c.getContext("2d"); g.setTransform(rapat, 0, 0, rapat, 0, 0); g.clearRect(0, 0, W, H);
 
   const warna = warnaTiang(), cos = Math.cos(pulau.putar), sin = Math.sin(pulau.putar), miring = .56;                 // miring: 1 dari atas, 0 dari samping
-  const skala = Math.min(W / 11.2, H / 8.1), s = meta.sisi / 2 * .94, tx = W / 2, ty = H * .57, puncak = skala * 1.5;
+  const skala = Math.min(W / 11.2, H / 8.1), s = meta.sisi / 2 * .94, tx = W / 2, ty = H * .6, puncak = skala * 1.5;
   const X = (x, y) => tx + (x * cos - y * sin) * skala, Y = (x, y) => ty + (x * sin + y * cos) * skala * miring;
   const sudut = [[-s, -s], [s, -s], [s, s], [-s, s]];
   // Hanya dua sisi yang menghadap ke kita yang perlu digambar
