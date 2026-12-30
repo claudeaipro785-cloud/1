@@ -4,18 +4,37 @@ Peta web yang menampilkan tebakan tiga model (TCN, 1D CNN, dan Random Forest): k
 
 **Buka petanya:** https://raw.githack.com/claudeaipro785-cloud/1/main/docs/index.html
 
-![Tampilan peta](docs/gambar/tampilan.png)
+![Room Beranda](docs/gambar/beranda.png)
+
+| Room Peta | Room Peringatan |
+|---|---|
+| ![Room Peta](docs/gambar/peta.png) | ![Room Peringatan](docs/gambar/peringatan.png) |
 
 ## Yang bisa dilakukan di web
 
-- Ganti model, tanggal, dan tahun, atau putar satu musim kebakaran seperti video.
-- Lihat peluang api, mana yang tertebak dan terlewat, lahan gambut, atau NDVI.
-- Pilih satu provinsi, atau cari nama kabupaten dan kota, untuk melihat berapa kotak yang ditandai, tertebak, terlewat, dan alarm palsu di sana.
-- Bandingkan dua model berdampingan di tanggal yang sama.
-- Klik satu kotak untuk melihat keadaan lahannya, serta cuaca dan hotspot 30 hari sebelumnya.
-- Salin link yang menyimpan tanggal, model, isi peta, wilayah, dan kotak yang dipilih.
-- Unduh peta sebagai gambar PNG untuk artikel dan PPT, atau datanya sebagai CSV dan GeoJSON untuk Excel dan QGIS.
-- Dipakai dengan keyboard: Enter memilih kotak, panah pindah kotak, tambah dan kurang memperbesar, Escape menutup.
+Webnya dibagi menjadi lima room. Semuanya ada di satu halaman, jadi pindah room tidak memuat ulang.
+
+| Room | Isinya |
+|---|---|
+| Beranda | Ringkasan satu hari: pulau 3D yang bisa diputar, jumlah kotak tiap tingkat, gelombang musim, lima lokasi paling rawan, dan ketepatan model |
+| Peta | Peta 701 kotak dengan pilihan model, tanggal, provinsi, dan kabupaten. Bisa membandingkan dua model, menyalin link, dan mengunduh PNG, CSV, atau GeoJSON |
+| Peringatan | Peringatan yang bisa didengar, lima lokasi paling rawan, dan pesan yang siap dibagikan ke Telegram |
+| Model | Hasil ketiga model dibanding patokan tanpa model, dan seberapa bisa dipercaya angka peluangnya |
+| Tentang | Tujuan, cara kerja, sumber data, istilah, dan cara mengutip |
+
+- Ctrl K membuka pencarian cepat untuk room, kabupaten, dan istilah.
+- Peta bisa dipakai dengan keyboard: Enter memilih kotak, panah pindah kotak, tambah dan kurang memperbesar, Escape menutup.
+- Suaranya memakai suara bawaan perangkat. Browser melarang suara menyala sendiri, jadi harus ditekan dulu. Kalau perangkat belum punya suara bahasa Indonesia, logatnya bisa terdengar asing.
+
+### Tiga tingkat kerawanan
+
+| Tingkat | Peluang api | Yang benar terbakar |
+|---|---|---|
+| Rendah | di bawah 20% | 2 sampai 3% |
+| Sedang | 20 sampai 50% | 34 sampai 39% |
+| Tinggi | 50% ke atas | 68 sampai 78% |
+
+Kolom terakhir dihitung dari dua masa uji dan ketiga model. Batas tingkatnya masih usulan. Tingkat ini berbeda dengan "ditandai model", yang memakai ambang sekitar 21 sampai 23% dari data validasi.
 
 ## Hasil
 
@@ -129,16 +148,21 @@ pytest -q
 ```
 docs/       web peta, tanpa framework dan tanpa proses build
   index.html      isi halaman
-  web/gaya.css    warna, ukuran, dan susunan laptop dan HP
-  web/js/         delapan berkas pendek, dibaca berurutan
-    1-data.js       mengambil berkas, tanggal, wilayah, dan warna
-    2-peta.js       peta Leaflet dan 701 kotaknya
-    3-panel.js      ringkasan, legenda, provinsi, dan pencarian kabupaten
-    4-waktu.js      tombol Putar dan garis waktu
-    5-rincian.js    rincian satu kotak dan kendali keyboard
-    6-unduh.js      link, CSV, GeoJSON, dan gambar PNG
-    7-halaman.js    hasil model, istilah, dan kutipan
-    8-mulai.js      memulai halaman dan menghubungkan tombol
+  web/gaya.css        warna, ukuran, menu, kartu, dan isi tiap room
+  web/gaya-peta.css   khusus room Peta
+  web/js/             dua belas berkas pendek, dibaca berurutan
+    01-data.js          mengambil berkas, tanggal, wilayah, tingkat, dan warna
+    02-peta.js          peta Leaflet dan 701 kotaknya
+    03-panel.js         ringkasan, legenda, provinsi, dan pencarian kabupaten
+    04-waktu.js         tombol Putar dan garis waktu
+    05-rincian.js       rincian satu kotak dan kendali keyboard
+    06-unduh.js         link, CSV, GeoJSON, dan gambar PNG
+    07-model.js         isi room Model dan Tentang
+    08-peringatan.js    lima lokasi, suara, dan pesan Telegram
+    09-pulau.js         pulau 3D di Beranda, digambar di kanvas biasa
+    10-beranda.js       angka, gelombang musim, dan ketepatan di Beranda
+    11-room.js          pindah room dan pencarian cepat
+    12-mulai.js         memulai halaman dan menghubungkan tombol
   web/data/       hasil model dan data peta dalam JSON
 app.py      versi Streamlit dan leafmap
 karhutla/   pengambilan data, fitur, model, latihan, ekspor

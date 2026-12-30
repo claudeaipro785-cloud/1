@@ -1,7 +1,7 @@
 """Berkas kecil supaya web cepat dibuka dan bisa mencari kabupaten. Tidak ada angka model baru di sini.
 
 kabupaten.json : nama, batas, dan kotak tiap kabupaten atau kota (BPS 2020 lewat geoBoundaries, CC BY 3.0 IGO)
-ringkas.json   : jumlah kotak per bulan, per hari di tahun terakhir, hari paling banyak hotspot, dan
+ringkas.json   : jumlah kotak per bulan, per hari, hari paling banyak hotspot, dan
                  seberapa sering tiap tingkat peluang terbukti,
                  dihitung dari berkas yang sudah ada di docs/web/data
 cuaca/         : cuaca tiap tahun dipecah per 50 kotak, supaya mengeklik satu kotak tidak perlu mengunduh semuanya.
@@ -89,7 +89,7 @@ def kabupaten():
 
 def ringkas():
     meta = baca("meta.json")
-    n, bulanan, teramai, hitung = meta["kotak"], {}, (-1, None), {}
+    n, bulanan, teramai, hitung, hitung3, harian = meta["kotak"], {}, (-1, None), {}, {}, {}
     for y, m in meta["tahun"].items():
         hari = pd.date_range(m["mulai"], periods=m["hari"])
         terekam = np.array(list(m["terekam"])) == "1"
@@ -101,6 +101,11 @@ def ringkas():
             tingkat = np.digitize(urai(f"peluang_{k}_{y}.json", n)[terekam], [10, 20, 40, 80, 120])
             c = hitung.setdefault(m["uji"], {}).setdefault(k, np.zeros((2, 6), int))
             c += [np.bincount(tingkat[nyata], minlength=6), np.bincount(tingkat.ravel(), minlength=6)]
+            tiga = np.digitize(urai(f"peluang_{k}_{y}.json", n)[terekam], [40, 100])       # rendah, sedang, tinggi
+            c3 = hitung3.setdefault((m["uji"], k), np.zeros((2, 3), int))
+            c3 += [np.bincount(tiga[nyata], minlength=3), np.bincount(tiga.ravel(), minlength=3)]
+        # Jumlah kotak yang ada hotspot tiap hari, untuk gelombang musim di Beranda. None = satelit tidak merekam
+        harian[y] = {"mulai": m["mulai"], "kotak": [int(a) if r else None for a, r in zip(api, terekam)]}
         i = int(np.where(terekam, api, -1).argmax())
         if api[i] > teramai[0]:
             teramai = (int(api[i]), str(hari[i].date()))
@@ -108,8 +113,9 @@ def ringkas():
             q = np.asarray(hari.strftime("%Y-%m") == b) & terekam
             if q.any():
                 bulanan.setdefault(m["uji"], []).append([b, int(api[q].sum()), *(int(tanda[k][q].sum()) for k in meta["model"].values())])
-    harian = {"mulai": m["mulai"], "kotak": api.tolist()}          # tahun terakhir, untuk garis emas di kaki halaman
     tulis("ringkas.json", {"teramai": teramai[1], "urutan": ["hotspot", *meta["model"].values()], "bulanan": bulanan, "harian": harian,
+                           # paling kecil dan paling besar dari semua masa uji dan model, untuk tingkat rendah, sedang, tinggi
+                           "tingkat": [[round(min(c[0][i] / c[1][i] for c in hitung3.values()), 3), round(max(c[0][i] / c[1][i] for c in hitung3.values()), 3)] for i in range(3)],
                            "terbukti": {u: {k: (c[0] / c[1]).round(3).tolist() for k, c in v.items()} for u, v in hitung.items()}})
 
 

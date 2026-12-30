@@ -18,7 +18,8 @@ const S = {
   model: "",            // model di peta utama
   banding: "",          // model pembanding, kosong kalau tidak membandingkan
   t: 0,                 // tanggal yang dilihat
-  lapis: "peluang",     // isi peta: peluang, cocok, gambut, ndvi
+  lapis: "tingkat",     // isi peta: tingkat, peluang, cocok, gambut, ndvi
+  room: "beranda",      // room yang sedang dibuka
   titik: true,          // titik hotspot tampil atau tidak
   beda: true,           // tandai kotak yang berbeda saat membandingkan
   wilayah: null,        // null = seluruh Kalimantan
@@ -86,6 +87,20 @@ function hitung(P, H, model, y) {
   return c;
 }
 
+/* ---------- tiga tingkat ----------
+   Batasnya masih usulan: di bawah 20% rendah, 20 sampai 50% sedang, 50% ke atas tinggi. */
+const TINGKAT = [["Rendah", 0, "#fedf86"], ["Sedang", .2, "#ee7420"], ["Tinggi", .5, "#7d1207"]];
+const tingkat = nilai => nilai / 200 >= TINGKAT[2][1] ? 2 : nilai / 200 >= TINGKAT[1][1] ? 1 : 0;   // 0 rendah, 1 sedang, 2 tinggi
+const hitungTingkat = P => { const c = [0, 0, 0]; for (const p of P) c[tingkat(p)]++; return c; };
+
+// Kabupaten dengan kotak tingkat tinggi terbanyak. Kalau sama, yang rata-rata peluangnya lebih besar didahulukan
+function lokasiRawan(P, daftar, n = 5) {
+  return daftar.filter(k => !k.dekat).map(k => ({
+    nama: k.nama, provinsi: k.provinsi, kotak: k.kotak.length,
+    tinggi: k.kotak.filter(i => tingkat(P[i]) === 2).length, rata: k.kotak.reduce((a, i) => a + P[i], 0) / k.kotak.length / 200
+  })).sort((a, b) => b.tinggi - a.tinggi || b.rata - a.rata).slice(0, n);
+}
+
 /* ---------- warna isi peta ---------- */
 const API = ["#fff6cf", "#fedf86", "#fbb04a", "#ee7420", "#c93a12", "#7d1207"], BATAS_API = [0, .05, .1, .2, .4, .6];
 const COCOK = {
@@ -100,6 +115,7 @@ const TANGGA_API = API.map((w, i) => [w, BATAS_API[i], f(BATAS_API[i] * 100) + "
 
 // Warna satu kotak, dipakai oleh peta di layar dan oleh gambar PNG
 function warnaKotak(i, d) {
+  if (S.lapis === "tingkat") return TINGKAT[tingkat(d.P[i])][2];
   if (S.lapis === "peluang") return skala(TANGGA_API, d.P[i] / 200);
   if (S.lapis === "gambut") return skala(GAMBUT, kotak.lahan.gambut[i]);
   if (S.lapis === "ndvi") return skala(HIJAU, d.V[i] / 250);

@@ -54,7 +54,7 @@ function warnai(P, d, lawan) {
     const w = warnaKotak(i, d), dalam = diWilayah(i);
     const beda = lawan && S.beda && dalam && ditandai(d.P[i], d.model, d.y) !== ditandai(lawan.P[i], lawan.model, lawan.y);
     let tebal = w ? (berpeta ? .74 : .96) : .02;
-    if (berpeta && S.lapis === "peluang" && d.P[i] < 10) tebal = .15;
+    if (berpeta && (S.lapis === "peluang" ? d.P[i] < 10 : S.lapis === "tingkat" && !tingkat(d.P[i]))) tebal = .15;
     if (!dalam) tebal *= .16;
     r.setStyle({ fillColor: w || "#888", fillOpacity: tebal, stroke: !!beda });
   });
@@ -91,8 +91,8 @@ function bingkai(P = petaA) {
   P.tombolNama.forEach(([nama, m], i) => { m.getElement().querySelector("button").textContent = pendek ? NAMA_PROVINSI[i][1] : nama; });
   // Di laptop, sisakan tempat untuk kartu rincian di kanan dan legenda di kiri
   const buka = !$("rinci").hidden, lebar = P.peta.getSize().x;
-  const ruang = LAYAR_KECIL.matches ? { padding: [6, 6] } : S.banding ? { padding: [16, 16] }
-    : { paddingTopLeft: [S.wilayah && !buka && lebar > 800 ? 344 : 24, 14], paddingBottomRight: [buka ? 352 : 24, 14] };
+  const ruang = LAYAR_KECIL.matches ? { padding: [6, 6] } : S.banding ? { paddingTopLeft: [16, 14], paddingBottomRight: [16, 28] }
+    : { paddingTopLeft: [S.wilayah && !buka && lebar > 800 ? 344 : 24, 14], paddingBottomRight: [buka ? 352 : 24, 24] };
   P.peta.fitBounds(S.wilayah ? S.wilayah.batas : SELURUHNYA, { ...ruang, maxZoom: 9, animate: false });
   P.awal = [P.peta.getZoom(), P.peta.getCenter()];
 }
@@ -103,7 +103,7 @@ function bingkaiUlang() {
 }
 
 // Di HP, tombolnya ada di bawah peta. Setelah ditekan, layar kembali ke peta supaya perubahannya terlihat
-function lihatPeta() { if (LAYAR_KECIL.matches && $("kanvas").getBoundingClientRect().bottom < 260) $("peta").scrollIntoView(); }
+function lihatPeta() { if (LAYAR_KECIL.matches && $("kanvas").getBoundingClientRect().bottom < 260) scrollTo({ top: 0, behavior: "smooth" }); }
 
 /* ---------- latar jalan dan satelit ---------- */
 const LATAR = {
@@ -124,7 +124,7 @@ function petunjuk(e, i, P) {
   if (!e) { if (t) t.hidden = true; return; }
   if (!t) { t = document.createElement("div"); t.id = "tip"; document.body.append(t); }
   const d = P.data; if (!d) return;
-  t.innerHTML = `<b>${pct(d.P[i] / 200)}</b> peluang api, ${d.model}<br>${d.ada ? (d.H[i] ? `${f(d.H[i])}${d.H[i] === 255 ? "+" : ""} hotspot` : "Tidak ada hotspot") + "<br>" : ""}${kotak.provinsi[i]}`;
+  t.innerHTML = `<b>${pct(d.P[i] / 200)}</b> peluang api, tingkat ${TINGKAT[tingkat(d.P[i])][0].toLowerCase()}<br>${d.ada ? (d.H[i] ? `${f(d.H[i])}${d.H[i] === 255 ? "+" : ""} hotspot` : "Tidak ada hotspot") + "<br>" : ""}${kotak.provinsi[i]}`;
   t.hidden = false;
   t.style.left = Math.min(innerWidth - t.offsetWidth - 8, e.clientX + 14) + "px";
   t.style.top = Math.max(8, e.clientY - t.offsetHeight - 10) + "px";

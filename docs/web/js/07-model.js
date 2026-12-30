@@ -1,5 +1,5 @@
-/* 7. HALAMAN
-   Bagian di bawah peta: hasil model, cara kerja, istilah, cara mengutip, dan garis emas di kaki halaman.
+/* 7. MODEL DAN TENTANG
+   Isi room Model (tabel dan tiga grafik) dan room Tentang (cara kerja, data, istilah, cara mengutip).
    Semua angka diambil dari berkas data, tidak ada yang diketik tangan. */
 
 const masa = m => S.uji === "uji" ? m : m.uji_2026;
@@ -23,7 +23,7 @@ function isiHasil() {
   $("hjudul").textContent = seri ? `Ketiga model praktis seri, F1 sekitar ${f(F(u), 2)}` : `${n1} ${m1.f1 - u[1][1].f1 < .03 ? "sedikit di depan" : "paling baik"}, F1 ${f(m1.f1, 2)}`;
   $("hteks").textContent = [
     `Dari 100 kotak yang ditandai ${n1}, sekitar ${f(m1.precision * 100)} benar ada hotspot keesokan harinya. Dari 100 kotak yang benar terbakar, sekitar ${f(m1.recall * 100)} tertangkap.`,
-    `${menang ? "Semua model lebih baik" : m1.f1 > q1.f1 + .005 ? "Hanya sebagian model yang lebih baik" : "Model belum lebih baik"} dari patokan sederhana "${nq.toLowerCase()}", yang F1-nya ${f(q1.f1, 2)}.`,
+    `${menang ? "Semua model lebih baik" : m1.f1 > q1.f1 + .005 ? "Hanya sebagian model yang lebih baik" : "Model belum lebih baik"} dari patokan sederhana "${nq.toLowerCase()}", dengan F1 ${f(q1.f1, 2)}.`,
     Math.abs(naik) < .005 ? "Menambah gambut, tutupan lahan, dan NDVI hampir tidak mengubah F1." : `Menambah gambut, tutupan lahan, dan NDVI ${naik > 0 ? "menaikkan" : "menurunkan"} F1 sekitar ${f(Math.abs(naik), 3)}.`,
     `Dengan cuaca saja, F1 cuma sekitar ${f(F(cs), 2)}.`
   ].join(" ");
@@ -33,10 +33,10 @@ function isiHasil() {
   const istilah = (id, n) => `<th scope="col"><a href="#i-${id}">${n}</a></th>`;
   $("tmetrik").innerHTML = `<thead><tr><th scope="col">Model</th>${istilah("f1", "F1")}${istilah("precision", "Precision")}${istilah("recall", "Recall")}${istilah("akurasi", "Akurasi")}<th scope="col">Beda antar latihan</th></tr></thead><tbody>${kelompok("Cuaca, riwayat hotspot, dan keadaan lahan (dipakai di peta)", u, "")}${kelompok("Cuaca dan riwayat hotspot", tl, "cs")}${kelompok("Cuaca saja", cs, "cs")}${kelompok("Patokan tanpa model", pt, "pt")}</tbody>`;
   $("hcatat").textContent = `Dua kelompok teratas adalah rata-rata tiga kali latihan. Akurasi mudah menipu: selalu menjawab "tidak ada api" saja sudah ${pct(masa(metrik.patokan["Selalu menjawab tidak ada api"]).akurasi)}, karena cuma ${f(U.persen, 1)}% kotak yang benar terbakar. Karena itu F1 yang dipakai untuk membandingkan.`;
-  matriks(); bulanan();
+  grafikModel();
 }
+function grafikModel() { if (metrik) { matriks(); bulanan(); percaya(); } }
 function matriks() {
-  if (!metrik) return;
   const m = masa(metrik.versi[metrik.pengaturan.utama][S.model]), petak = (n, t, w) => `<div style="background:${w}"><b>${f(n)}</b><span>${t}</span></div>`;
   $("matriks").innerHTML = petak(m.tp, "Tertebak: ditandai dan benar terbakar", "#0b7259") + petak(m.fn, "Terlewat: terbakar tapi tidak ditandai", "#7b3fa0")
     + petak(m.fp, "Alarm palsu: ditandai tapi tidak terbakar", "#8f6200") + petak(m.tn, "Benar tenang: tidak ditandai, tidak terbakar", "#5c5450");
@@ -57,6 +57,12 @@ function bulanan() {
   s += B.map(([b, api, tanda], i) => `<rect x="${kiri + i * lebar}" width="${lebar}" y="0" height="${bawah}" fill="transparent"><title>${tgl(utc(b + "-01"), { month: "long", year: "numeric" })}: ${f(api)} kotak ada hotspot, ${f(tanda)} ditandai ${S.model}</title></rect>`).join("");
   s += `<rect x="${kiri}" y="${H - 13}" width="12" height="12" fill="var(--batang)"/><text x="${kiri + 18}" y="${H - 3}">Ada hotspot</text><rect x="${kiri + 108}" y="${H - 9}" width="16" height="3" fill="var(--modelA)"/><text x="${kiri + 130}" y="${H - 3}">Ditandai ${S.model}</text>`;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
+}
+
+// Seberapa sering tiap tingkat peluang benar terbakar. Angkanya dihitung di karhutla/data_web.py
+function percaya() {
+  const v = ringkas.terbukti[S.uji][meta.model[S.model]];
+  $("percaya").innerHTML = `<div class="percaya">${API.map((w, i) => `<div><span>${i ? f(BATAS_API[i] * 100) + (i === 5 ? "% ke atas" : ` sampai ${f(BATAS_API[i + 1] * 100)}%`) : "di bawah 5%"}</span><span class="bl"><i style="width:${v[i] * 100}%;background:${w}"></i></span><b>${f(v[i] * 100)}%</b></div>`).join("")}</div>`;
 }
 
 /* ---------- cara kerja ---------- */
@@ -88,7 +94,7 @@ function isiIstilah() {
   $("kamus").innerHTML = [
     ["hotspot", "Hotspot", "Titik di permukaan bumi yang terlihat lebih panas dari sekitarnya oleh satelit. Biasanya kebakaran, tapi bisa juga hal lain yang panas."],
     ["kotak", "Kotak", `Kalimantan dibagi menjadi ${f(meta.kotak)} kotak, masing-masing sekitar ${km} × ${km} km. Model menebak per kotak, bukan per titik.`],
-    ["peluang", "Peluang api", `Seberapa yakin model akan ada minimal satu hotspot di kotak itu. Tahun 2026, dari 100 kotak yang diberi TCN peluang 40 sampai 60%, ${f(ringkas.terbukti.uji_2026.tcn[4] * 100)} benar terbakar.`],
+    ["peluang", "Peluang api dan tingkat", `Seberapa yakin model akan ada minimal satu hotspot di kotak itu. Tahun 2026, dari 100 kotak yang diberi TCN peluang 40 sampai 60%, ${f(ringkas.terbukti.uji_2026.tcn[4] * 100)} benar terbakar. Di bawah 20% disebut rendah, 20 sampai 50% sedang, dan 50% ke atas tinggi. Batas tingkat ini masih usulan.`],
     ["ambang", "Ambang", `Batas peluang supaya sebuah kotak ditandai. Untuk TCN batasnya ${pct(meta.tahun["2026"].ambang.TCN, 0)}. Angkanya dipilih dari data validasi, bukan dari data uji.`],
     ["tebakan", "Tertebak, terlewat, alarm palsu", "Tertebak: ditandai dan benar ada hotspot. Terlewat: ada hotspot tapi tidak ditandai. Alarm palsu: ditandai tapi tidak ada hotspot."],
     ["precision", "Precision", `Dari semua kotak yang ditandai, berapa bagian yang benar. Tahun 2026, dari 100 kotak yang ditandai TCN, ${f(q.precision * 100)} benar ada hotspot.`],
@@ -105,11 +111,3 @@ function isiIstilah() {
 
 /* ---------- cara mengutip ---------- */
 const kutipan = () => `Prediksi Kebakaran Kalimantan [halaman riset]. (${tahunnya(akhir())}). Data sampai ${tgl(utc(meta.akhir_hotspot))}. Diakses ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}, dari ${location.origin + location.pathname}`;
-
-/* ---------- garis emas: jumlah kotak yang ada hotspot per hari di tahun terakhir ---------- */
-function gelombang() {
-  const v = ringkas.harian.kotak, svg = $("gelombang"), W = 1200, H = 56, mx = Math.max(...v);
-  const halus = v.map((_, i) => rata(v.slice(Math.max(0, i - 2), i + 3)));                   // rata-rata 5 hari supaya tidak bergerigi
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.innerHTML = `<path d="M${halus.map((q, i) => (i / (v.length - 1) * W).toFixed(1) + " " + (H - 3 - q / mx * (H - 8)).toFixed(1)).join("L")}" fill="none" stroke="#d9bd72" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
-}

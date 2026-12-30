@@ -1,7 +1,7 @@
 /* 3. PANEL
-   Ringkasan angka, tombol model dan isi peta, legenda, filter provinsi, dan pencarian kabupaten. */
+   gambar() adalah fungsi utama halaman. Di bawahnya: ringkasan angka, tombol model dan isi peta, legenda, filter provinsi, dan pencarian kabupaten. */
 
-let antre = 0;
+let antre = 0, kini = null;                                  // kini = tebakan dan kenyataan untuk hari yang sedang dilihat
 
 // Fungsi utama: ambil data untuk tanggal dan model yang dipilih, lalu perbarui semuanya
 async function gambar() {
@@ -18,9 +18,10 @@ async function gambar() {
   const [p, h, g, pb] = berkas, N = meta.kotak, o = urut(S.t) * N, ada = terekam(S.t), H = h.subarray(o, o + N);
   const V = g && g.nilai.subarray(Math.floor(urut(S.t) / meta.langkah_ndvi) * N);
   const A = { P: p.subarray(o, o + N), H, V, ada, y, model: S.model }, B = pb && { ...A, P: pb.subarray(o, o + N), model: S.banding };
-  warnai(petaA, A, B); if (B && petaB) warnai(petaB, B, A);
+  kini = A;
+  if (petaA) warnai(petaA, A, B); if (B && petaB) warnai(petaB, B, A);
 
-  for (const b of $("model").children) b.setAttribute("aria-pressed", b.dataset.v === S.model);
+  for (const g of ["model", "model2"]) for (const b of $(g).children) b.setAttribute("aria-pressed", b.dataset.v === S.model);
   for (const b of $("lapis").children) {
     b.setAttribute("aria-pressed", b.dataset.v === S.lapis);
     if (b.dataset.v === S.lapis) $("lapis").scrollLeft = b.offsetLeft - $("lapis").offsetLeft - 60;   // di HP deretannya bisa digeser
@@ -28,8 +29,8 @@ async function gambar() {
   $("tanggal").value = iso(S.t); $("tahun").value = y; $("titik").checked = S.titik; $("beda").checked = S.beda;
   $("prov").value = S.wilayah?.provinsi || ""; $("kembali").hidden = !S.wilayah; $("keprov").hidden = !S.wilayah?.bentuk; $("keprov").textContent = S.wilayah?.provinsi || "";
   angka(A); setahun(p, h, y); legenda(ada); if (B) kepala(A, B);
-  garisWaktu();
-  if (S.kotak !== null) rinci(S.kotak, false);
+  if (S.room === "peta") { garisWaktu(); if (S.kotak !== null) rinci(S.kotak, false); }
+  segarkan();                                                // perbarui isi room yang sedang dibuka
   if (!S.putar) simpanAlamat();
 }
 
@@ -43,7 +44,7 @@ function angka(d) {
     ? ubin(f(c.tp), "Tertebak", COCOK.tp[0]) + ubin(f(c.fn), "Terlewat", COCOK.fn[0]) + ubin(f(c.fp), "Alarm palsu", COCOK.fp[0])
     : ubin("–", "Tertebak", COCOK.tp[0]) + ubin("–", "Terlewat", COCOK.fn[0]) + ubin("–", "Alarm palsu", COCOK.fp[0]));
   $("ringkas").textContent = d.ada
-    ? `${d.model} menandai ${f(tanda)} kotak. Hotspot benar muncul di ${f(api)} kotak.`
+    ? `${d.model} menandai ${f(tanda)} kotak, hotspot muncul di ${f(api)}.`
     : `${d.model} menandai ${f(tanda)} kotak. ` + (S.t > utc(meta.akhir_hotspot) ? `Data hotspot baru sampai ${tgl(utc(meta.akhir_hotspot))}, jadi belum bisa dicocokkan.` : "Satelit tidak merekam pada hari ini.");
   if (S.wilayah?.dekat) $("ringkas").textContent += " Kota ini lebih kecil dari satu kotak, jadi yang dipakai kotak terdekat.";
 }
@@ -66,11 +67,12 @@ function setahun(p, h, y) {
 }
 
 /* ---------- legenda ---------- */
+const TANGGA_TINGKAT = [["#fedf86", 0, "Rendah"], ["#ee7420", .2, "Sedang 20%+"], ["#7d1207", .5, "Tinggi 50%+"]];
 const gambarTangga = R => `<div class="ramp">${R.map(([w, , n]) => `<span><i style="background:${w}"></i>${n}</span>`).join("")}</div>`;
-const JUDUL_KUNCI = { peluang: "Peluang ada hotspot di kotak itu", cocok: "Tebakan model dan kenyataan", gambut: "Bagian kotak yang berupa gambut", ndvi: "NDVI 16 hari terakhir, makin tinggi makin hijau" };
+const JUDUL_KUNCI = { tingkat: "Tingkat kerawanan besok", peluang: "Peluang ada hotspot di kotak itu", cocok: "Tebakan model dan kenyataan", gambut: "Bagian kotak yang berupa gambut", ndvi: "NDVI 16 hari terakhir, makin tinggi makin hijau" };
 function legenda(ada) {
   $("kuncijudul").textContent = JUDUL_KUNCI[S.lapis];
-  $("legenda").innerHTML = S.lapis === "peluang" ? gambarTangga(TANGGA_API) : S.lapis === "gambut" ? gambarTangga(GAMBUT) : S.lapis === "ndvi" ? gambarTangga(HIJAU)
+  $("legenda").innerHTML = S.lapis === "tingkat" ? gambarTangga(TANGGA_TINGKAT) : S.lapis === "peluang" ? gambarTangga(TANGGA_API) : S.lapis === "gambut" ? gambarTangga(GAMBUT) : S.lapis === "ndvi" ? gambarTangga(HIJAU)
     : `<div class="kat">${(ada ? ["tp", "fn", "fp"] : ["fp"]).map(k => `<span><i style="background:${COCOK[k][0]}"></i>${ada ? COCOK[k][1].split(S.banding ? ":" : "|")[0] : "Ditandai model, belum ada pembanding"}</span>`).join("")}</div>`;
   $("l-titik").hidden = S.lapis === "cocok" || !ada;
 }
@@ -94,7 +96,7 @@ async function pilihWilayah(kunci, geser = true) {
   try { S.wilayah = await buatWilayah(kunci); } catch (galat) { console.error(galat); return kabari("Batas kabupaten belum bisa dimuat.", "Coba lagi", () => pilihWilayah(kunci)); }
   if (S.kotak !== null && !diWilayah(S.kotak)) tutupRinci();
   $("cari").value = S.wilayah?.bentuk ? S.wilayah.nama : "";
-  for (const P of [petaA, S.banding && petaB]) if (P) { garisKabupaten(P); if (geser) bingkai(P); }
+  if (S.room === "peta") for (const P of [petaA, S.banding && petaB]) if (P) { garisKabupaten(P); if (geser) bingkai(P); }
   await gambar(); if (geser && kunci) lihatPeta();
 }
 

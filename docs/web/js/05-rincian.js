@@ -7,7 +7,7 @@ async function rinci(i, baru = true) {
   const tahunLalu = meta.tahun[String(+y - 1)];
   for (const P of [petaA, S.banding && petaB]) if (P) tandaiKotak(P);
   const baruBuka = $("rinci").hidden;
-  if (baru) { $("salam").hidden = true; $("rinci").hidden = false; $("rinci").innerHTML = `<p>Memuat rincian kotak</p>`; }
+  if (baru) { $("rinci").hidden = false; $("rinci").innerHTML = `<p>Memuat rincian kotak</p>`; }
   let ps, h, c, g, kab, h0;
   try {
     [ps, h, c, g, kab, h0] = await Promise.all([Promise.all(nama.map(m => peluang(m, y))), hotspot(y), cuaca(y, i), ndvi(y), kabupaten().catch(() => []), tahunLalu && u < 30 ? hotspot(String(+y - 1)) : null]);
@@ -45,7 +45,7 @@ async function rinci(i, baru = true) {
   const gulir = baru ? 0 : $("rinci").scrollTop;
   $("rinci").innerHTML = `<button class="tutup">Tutup</button><h2>${milik ? milik.nama : kotak.provinsi[i]}</h2><p class="kecil">${milik ? kotak.provinsi[i] + ", " : ""}${letak}</p>
     <dl>${batang}</dl><p class="kecil">Garis tegak adalah ambang. Kalau batangnya lewat, model menandai kotak ini.</p>
-    <p class="nyata">${nyata}</p>
+    <p class="nyata">Tingkat ${TINGKAT[tingkat(ps[nama.indexOf(S.model)][o])][0].toLowerCase()} menurut ${S.model}. ${nyata}</p>
     <h3>Keadaan lahan</h3><table class="lahan"><tbody>${lahan}</tbody></table>
     <h3>30 hari sebelumnya</h3>${gambarnya}`;
   $("rinci").scrollTop = gulir; $("rinci").hidden = false;
@@ -62,7 +62,7 @@ async function rinci(i, baru = true) {
   }
 }
 function tutupRinci() {
-  S.kotak = null; $("rinci").hidden = true; if (!LAYAR_KECIL.matches && !S.banding) bingkaiUlang(); for (const P of [petaA, petaB]) if (P) tandaiKotak(P); simpanAlamat();
+  S.kotak = null; $("rinci").hidden = true; if (!petaA) return; if (!LAYAR_KECIL.matches && !S.banding) bingkaiUlang(); for (const P of [petaA, petaB]) if (P) tandaiKotak(P); simpanAlamat();
 }
 
 /* ---------- memilih kotak dengan keyboard ---------- */

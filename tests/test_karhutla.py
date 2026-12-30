@@ -127,3 +127,23 @@ def test_ringkasan_dan_kabupaten_di_web():
     # Cuaca yang dipecah per 50 kotak tetap utuh
     q = baca("cuaca/2026_14.json")
     assert urai(q["b64"]["suhu"], q["hari"]).shape[0] == meta["kotak"] % 50
+
+
+def test_tingkat_dan_gelombang_musim_di_web():
+    baca = lambda n: json.loads((WEB / n).read_text())
+    M, R = baca("meta.json"), baca("ringkas.json")
+    urai = lambda n: np.frombuffer(base64.b64decode(baca(n)["b64"]), np.uint8).reshape(-1, M["kotak"])
+    hasil = {}
+    for y, m in M["tahun"].items():
+        ada, terekam = urai(f"hotspot_{y}.json") > 0, np.array(list(m["terekam"])) == "1"
+        # gelombang musim di Beranda = jumlah kotak yang ada hotspot tiap hari
+        assert R["harian"][y]["mulai"] == m["mulai"]
+        assert R["harian"][y]["kotak"] == [int(a) if r else None for a, r in zip(ada.sum(1), terekam)]
+        for k in M["model"].values():
+            P = urai(f"peluang_{k}_{y}.json")[terekam] / 200
+            for i, pilih in enumerate([P < .2, (P >= .2) & (P < .5), P >= .5]):
+                c = hasil.setdefault((m["uji"], k, i), [0, 0])
+                c[0] += ada[terekam][pilih].sum(); c[1] += pilih.sum()
+    for i in range(3):
+        v = [a / b for (_, _, j), (a, b) in hasil.items() if j == i]
+        assert R["tingkat"][i] == pytest.approx([min(v), max(v)], abs=.001)
